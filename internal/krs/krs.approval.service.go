@@ -88,8 +88,122 @@ func (s *Service) DaftarKRSDosen(ctx context.Context, dosenWaliID int) ([]KRSRin
 	return s.repo.ListKRSByDosen(ctx, dosenWaliID)
 }
 
-func (s *Service) SetujuiKRS(ctx context.Context, krsID, dosenWaliID int) error {
-	return s.repo.SetujuiKRS(ctx, krsID, dosenWaliID)
+func (s *Service) SetujuiKRS(ctx context.Context, krsID int, dosenWaliID int) error {
+
+	// 1. Pastikan KRS merupakan bimbingan dosen.
+	data, err := s.repo.GetKRSForDosen(
+		ctx,
+		krsID,
+		dosenWaliID,
+	)
+	if err != nil {
+		return err
+	}
+
+	// 2. Periksa status pengajuan.
+	if data.Status != "Diajukan" {
+		return errors.New(
+			"KRS tidak dapat disetujui karena status bukan Diajukan",
+		)
+	}
+
+	// 3. Ambil detail KRS.
+	details, err := s.repo.GetDetail(ctx, krsID)
+	if err != nil {
+		return err
+	}
+
+	if len(details) == 0 {
+		return errors.New("KRS belum memiliki mata kuliah")
+	}
+
+	// 4. Hitung ulang total SKS.
+	totalSKS, err := s.repo.HitungTotalSKS(
+		ctx,
+		krsID,
+	)
+	if err != nil {
+		return err
+	}
+
+	batasSKS := data.BatasSKS
+	if batasSKS <= 0 {
+		batasSKS = 21
+	}
+
+	if totalSKS <= 0 {
+		return errors.New("total SKS KRS tidak valid")
+	}
+
+	if totalSKS > batasSKS {
+		return fmt.Errorf(
+			"total SKS %d melebihi batas maksimal %d SKS",
+			totalSKS,
+			batasSKS,
+		)
+	}
+
+	// 5. Validasi setiap kelas.
+	jumlahKelas := 0
+
+	for _, detail := range details {
+
+		if detail.Status != "Terdaftar" {
+			continue
+		}
+
+		jumlahKelas++
+
+		// Validasi prasyarat.
+		if err := s.ValidasiPrasyarat(
+			ctx,
+			krsID,
+			detail.KelasID,
+		); err != nil {
+			return fmt.Errorf(
+				"validasi prasyarat kelas %d gagal: %w",
+				detail.KelasID,
+				err,
+			)
+		}
+
+		// Validasi bentrok jadwal.
+		bentrok, err := s.repo.CekBentrokJadwal(
+			ctx,
+			krsID,
+			detail.KelasID,
+		)
+		if err != nil {
+			return err
+		}
+
+		if bentrok {
+			return fmt.Errorf(
+				"terdapat bentrok jadwal pada kelas %d",
+				detail.KelasID,
+			)
+		}
+	}
+
+	if jumlahKelas == 0 {
+		return errors.New("tidak ada kelas aktif dalam KRS")
+	}
+
+	// 6. Simpan hasil perhitungan SKS.
+	if err := s.repo.UpdateTotalSKS(
+		ctx,
+		krsID,
+		totalSKS,
+	); err != nil {
+		return err
+	}
+
+	// 7. Setujui KRS.
+	return s.repo.SetujuiKRS(
+		ctx,
+		krsID,
+		dosenWaliID,
+	)
 }
 
 func (s *Service) TolakKRS(ctx context.Context, krsID, dosenWaliID int, catatan string) error {

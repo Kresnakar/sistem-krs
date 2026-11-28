@@ -16,6 +16,7 @@ import (
 	"github.com/kresnakar/sistem-krs/internal/matakuliah"
 	"github.com/kresnakar/sistem-krs/internal/nilai"
 	"github.com/kresnakar/sistem-krs/internal/prasyarat"
+	"github.com/kresnakar/sistem-krs/internal/rekap"
 )
 
 func main() {
@@ -111,7 +112,17 @@ func main() {
 		)
 	}
 
-	rootMux.Handle("/kaprodi", placeholder("Kaprodi"))
+	// Kaprodi (hak baca) langsung diarahkan ke halaman rekap.
+	// placeholder() tetap dipertahankan agar kode anggota lain tidak berubah.
+	_ = placeholder
+	rootMux.Handle(
+		"/kaprodi",
+		auth.RequireAuth(store)(
+			auth.RequireRole(store, "Kaprodi")(
+				http.RedirectHandler("/rekap", http.StatusSeeOther),
+			),
+		),
+	)
 
 	// Halaman dashboard Mahasiswa dan Dosen Wali.
 	mahasiswaPage := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -133,6 +144,31 @@ func main() {
 			auth.RequireRole(store, "Dosen Wali")(dosenPage),
 		),
 	)
+
+	// Modul Rekap: rekap kelas, peserta, daftar tunggu, permintaan, status KRS,
+	// beserta ekspor CSV/XLSX/PDF. Hanya baca; dapat diakses Admin Prodi dan Kaprodi.
+	rekapHandler := rekap.NewHandler(rekap.NewService(rekap.NewRepository(db)))
+	rekapMux := http.NewServeMux()
+	rekapHandler.RegisterRoutes(rekapMux)
+	rootMux.Handle(
+		"/api/rekap/",
+		auth.RequireAuth(store)(
+			auth.RequireRole(store, "Admin Prodi", "Kaprodi")(rekapMux),
+		),
+	)
+
+	// // Halaman memakai html/template (layout, header, sidebar, content, footer).
+	// halamanIta, err := halaman.Muat("web/templates", "rekap")
+	// if err != nil {
+	// 	log.Fatal(err)
+	// }
+	// rekapPage := halamanIta.Handler("rekap", halaman.Data{Judul: "Rekap KRS"})
+	// rootMux.Handle(
+	// 	"/rekap",
+	// 	auth.RequireAuth(store)(
+	// 		auth.RequireRole(store, "Admin Prodi", "Kaprodi")(rekapPage),
+	// 	),
+	// )
 
 	// 6. Modul KRS (dari feature/krs) — didaftarkan ke rootMux
 	krsRepo := krs.NewRepository(db)
@@ -191,6 +227,8 @@ func main() {
 
 	krsDosenMux := http.NewServeMux()
 	krs.NewDosenHandler(krsService, store).RegisterRoutes(krsDosenMux)
+	// Validasi ulang, persetujuan massal, dan keputusan perubahan KRS.
+	krs.NewDosenKeputusanHandler(krsService, store).RegisterRoutes(krsDosenMux)
 	rootMux.Handle(
 		"/api/krs/dosen/",
 		auth.RequireAuth(store)(

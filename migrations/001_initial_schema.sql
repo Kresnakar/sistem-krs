@@ -33,7 +33,8 @@ CREATE TABLE `daftar_tunggu` (
   `kelas_id` int NOT NULL,
   `nomor_antrean` int NOT NULL,
   `status` enum('Menunggu','Ditawarkan','Diterima','Dibatalkan','Kedaluwarsa') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Menunggu',
-  `waktu_daftar` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+  `waktu_daftar` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `batas_konfirmasi` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
