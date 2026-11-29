@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistem KRS - Modul Kurikulum & Prasyarat</title>
+  <title>{{ .Judul }}</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 20px; background: #f3f4f6; color: #1f2937; }
@@ -78,7 +78,21 @@
         <thead>
           <tr><th>Kode</th><th>Nama Mata Kuliah</th><th>SKS</th><th>Kurikulum</th><th>Status</th><th>Aksi</th></tr>
         </thead>
-        <tbody id="tabel-mk"></tbody>
+        <tbody id="tabel-mk">
+          {{range .MataKuliah}}
+          <tr>
+            <td><b>{{.kode_mk}}</b></td>
+            <td>{{.nama}}</td>
+            <td>{{.sks}}</td>
+            <td>{{.kurikulum}}</td>
+            <td>{{if .aktif}}Aktif{{else}}Nonaktif{{end}}</td>
+            <td>
+              <button class="btn-secondary" onclick="editMK({kode_mk: '{{.kode_mk}}', nama: '{{.nama}}', sks: {{.sks}}, kurikulum: '{{.kurikulum}}', aktif: {{.aktif}}})">Edit</button>
+              <button class="btn-danger" onclick="hapusMK('{{.kode_mk}}')">Hapus</button>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
       </table>
     </div>
   </div>
@@ -101,7 +115,16 @@
         <thead>
           <tr><th>MK Lama</th><th>MK Baru</th><th>Keterangan</th><th>Aksi</th></tr>
         </thead>
-        <tbody id="tabel-ks"></tbody>
+        <tbody id="tabel-ks">
+          {{range .Kesetaraan}}
+          <tr>
+            <td><b>{{.mk_lama}}</b></td>
+            <td><b>{{.mk_baru}}</b></td>
+            <td>{{.keterangan}}</td>
+            <td><button class="btn-danger" onclick="hapusKesetaraan('{{.mk_lama}}','{{.mk_baru}}')">Hapus</button></td>
+          </tr>
+          {{end}}
+        </tbody>
       </table>
     </div>
   </div>
@@ -187,7 +210,17 @@
       <thead>
         <tr><th>ID</th><th>Tahun</th><th>Jenis</th><th>Status</th><th>Aksi</th></tr>
       </thead>
-      <tbody id="tabel-semester"></tbody>
+      <tbody id="tabel-semester">
+        {{range .Semester}}
+        <tr>
+          <td>{{.id}}</td>
+          <td>{{.tahun_akademik}}</td>
+          <td>{{.jenis}}</td>
+          <td>{{if .status_aktif}}Aktif{{else}}-{{end}}</td>
+          <td><button class="btn-secondary" onclick="editSemester({id: {{.id}}, tahun_akademik: '{{.tahun_akademik}}', jenis: '{{.jenis}}', status_aktif: {{.status_aktif}})">Edit</button></td>
+        </tr>
+        {{end}}
+      </tbody>
     </table>
   </div>
 
@@ -196,7 +229,11 @@
     <div class="grid">
       <div>
         <label>Semester</label>
-        <select id="per-semester"></select>
+        <select id="per-semester">
+        {{range .Semester}}
+        <option value="{{.id}}">{{.tahun_akademik}} {{.jenis}}</option>
+        {{end}}
+      </select>
       </div>
       <div><label>Mulai KRS</label><input id="per-mulai" type="datetime-local" /></div>
       <div><label>Selesai KRS</label><input id="per-selesai" type="datetime-local" /></div>
@@ -218,7 +255,23 @@
           <th>Aksi</th>
         </tr>
       </thead>
-      <tbody id="tabel-periode"></tbody>
+      <tbody id="tabel-periode">
+        {{range .Periode}}
+        <tr>
+          <td>{{.id}}</td>
+          <td>{{.semester_id}}</td>
+          <td>{{.mulai_krs}}<br>s.d. {{.selesai_krs}}</td>
+          <td>{{.mulai_perubahan}}<br>s.d. {{.selesai_perubahan}}</td>
+          <td>KRS: <b>{{if .krs_dibuka}}Buka{{else}}Tutup{{end}}</b><br>Perubahan: <b>{{if .perubahan_dibuka}}Buka{{else}}Tutup{{end}}</b></td>
+          <td>
+            <button class="btn-secondary" onclick="bukaJendela({{.id}}, 'krs')">Buka KRS</button>
+            <button class="btn-warn" onclick="tutupJendela({{.id}}, 'krs')">Tutup KRS</button>
+            <button class="btn-primary" onclick="bukaJendela({{.id}}, 'perubahan')">Buka Perubahan</button>
+            <button class="btn-warn" onclick="tutupJendela({{.id}}, 'perubahan')">Tutup Perubahan</button>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
     </table>
   </div>
 </div>
@@ -604,11 +657,9 @@ async function tutupJendela(id, jenis) {
   await loadPeriode();
 }
 
-async function initAdmin() {
-  await loadMK();
-  await loadKesetaraan();
-  await loadSemester();
-  await loadPeriode();
+function initAdmin() {
+  // Data awal halaman sudah dirender server-side melalui html/template (SSR);
+  // tidak perlu memuat ulang dari API saat inisialisasi.
 }
 
 

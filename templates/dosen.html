@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Dashboard Dosen Wali — Sistem KRS</title>
+<title>{{ .Judul }}</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -75,7 +75,26 @@
           <th>Total SKS</th><th>Diajukan</th><th>Aksi</th>
         </tr>
       </thead>
-      <tbody id="tabel-krs"></tbody>
+      <tbody id="tabel-krs">
+        {{range .DaftarKRS}}
+        <tr>
+          <td>{{.id}}</td>
+          <td>{{.nim}}</td>
+          <td>{{.nama_mhs}}</td>
+          <td>{{.semester_id}}</td>
+          <td>{{.status}}</td>
+          <td>{{.total_sks}} / {{.batas_sks}}</td>
+          <td>{{.diajukan_pada}}</td>
+          <td>
+            <button class="btn-secondary" onclick="lihatDetail({{.id}})">Detail</button>
+            {{if eq .status "Diajukan"}}
+            <button class="btn-primary" onclick="setujuiKRS({{.id}})">Setujui</button>
+            <button class="btn-danger" onclick="tolakKRS({{.id}})">Tolak</button>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
     </table>
   </div>
 
@@ -146,33 +165,37 @@ function formatTanggal(value) {
   return d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+function renderKRSList(data) {
+  const tbody = document.getElementById('tabel-krs');
+  if (!data || !data.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="muted">Belum ada KRS bimbingan.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = data.map(k => `
+    <tr>
+      <td>${k.id}</td>
+      <td>${k.nim}</td>
+      <td>${k.nama_mhs}</td>
+      <td>${k.semester_id}</td>
+      <td>${badge(k.status)}</td>
+      <td>${k.total_sks} / ${k.batas_sks}</td>
+      <td>${formatTanggal(k.diajukan_pada)}</td>
+      <td>
+        <button class="btn-secondary" onclick="lihatDetail(${k.id})">Detail</button>
+        ${k.status === 'Diajukan' ? `
+          <button class="btn-primary" onclick="setujuiKRS(${k.id})">Setujui</button>
+          <button class="btn-danger" onclick="tolakKRS(${k.id})">Tolak</button>
+        ` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
 async function muatKRS() {
   try {
     const data = await api('/api/krs/dosen/krs');
-    const tbody = document.getElementById('tabel-krs');
-    if (!data || !data.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="muted">Belum ada KRS bimbingan.</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = data.map(k => `
-      <tr>
-        <td>${k.id}</td>
-        <td>${k.nim}</td>
-        <td>${k.nama_mhs}</td>
-        <td>${k.semester_id}</td>
-        <td>${badge(k.status)}</td>
-        <td>${k.total_sks} / ${k.batas_sks}</td>
-        <td>${formatTanggal(k.diajukan_pada)}</td>
-        <td>
-          <button class="btn-secondary" onclick="lihatDetail(${k.id})">Detail</button>
-          ${k.status === 'Diajukan' ? `
-            <button class="btn-primary" onclick="setujuiKRS(${k.id})">Setujui</button>
-            <button class="btn-danger" onclick="tolakKRS(${k.id})">Tolak</button>
-          ` : ''}
-        </td>
-      </tr>
-    `).join('');
+    renderKRSList(data);
   } catch (err) {
     showNotif(err.message, true);
   }
@@ -306,8 +329,14 @@ async function tolakPerubahan(id) {
   }
 }
 
+const dataAwalKRS = {{toJson .DaftarKRS}};
+
 (async function init() {
-  await muatKRS();
+  if (Object.keys(dataAwalKRS).length > 0) {
+    renderKRSList(dataAwalKRS);
+  } else {
+    await muatKRS();
+  }
   await muatPerubahan();
 })();
 </script>

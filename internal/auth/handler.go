@@ -9,12 +9,18 @@ import (
 
 	"github.com/gorilla/sessions"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/kresnakar/sistem-krs/internal/halaman"
 )
 
-func LoginHandler(db *sql.DB, store *sessions.CookieStore) http.HandlerFunc {
+func LoginHandler(
+	db *sql.DB,
+	store *sessions.CookieStore,
+	page *halaman.Halaman,
+) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
-			http.ServeFile(w, r, "web/login.html")
+			page.Handler("login", halaman.Data{Judul: "Login - Sistem KRS"})(w, r)
 			return
 		}
 
