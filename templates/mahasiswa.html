@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Dashboard Mahasiswa — Sistem KRS</title>
+<title>{{ .Judul }}</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -93,7 +93,23 @@
       <thead>
         <tr><th>Kode MK</th><th>Nama Mata Kuliah</th><th>SKS</th><th>Paralel</th><th>Status</th><th>Aksi</th></tr>
       </thead>
-      <tbody id="tabel-detail-krs"></tbody>
+      <tbody id="tabel-detail-krs">
+        {{range .KRS.detail_lengkap}}
+        <tr>
+          <td>{{.kode_mk}}</td>
+          <td>{{.nama_mk}}</td>
+          <td>{{.sks}}</td>
+          <td>{{.kode_paralel}}</td>
+          <td>{{.status}}</td>
+          <td>
+            {{if eq .status "Terdaftar"}}
+            <button class="btn-danger" onclick="batalkanKelas({{.kelas_id}})" style="margin:0;">Batalkan</button>
+            {{else}}-
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
     </table>
   </div>
 
@@ -103,7 +119,21 @@
       <thead>
         <tr><th>Kode MK</th><th>Nama Mata Kuliah</th><th>Paralel</th><th>Kuota</th><th>Terisi</th><th>Status</th><th>Aksi</th></tr>
       </thead>
-      <tbody id="tabel-kelas"></tbody>
+      <tbody id="tabel-kelas">
+        {{range .Kelas}}
+        <tr>
+          <td>{{.kode_mk}}</td>
+          <td>{{.nama_mk}}</td>
+          <td>{{.kode_paralel}}</td>
+          <td>{{.kuota}}</td>
+          <td>{{.terisi}}</td>
+          <td>{{.status}}</td>
+          <td>
+            <button class="btn-primary" onclick="tambahKelas({{.id}})">Tambah</button>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
     </table>
   </div>
 
@@ -144,6 +174,9 @@
 let dataKRS = null;
 let kelasTersedia = [];
 let semesterAktifID = 0;
+
+const dataAwalKRS = {{toJson .KRS}};
+const dataAwalKelas = {{toJson .Kelas}};
 
 function showNotif(message, isError = false) {
   const el = document.getElementById('notif');
@@ -442,9 +475,13 @@ async function muatPerubahan() {
 
 (async function init() {
   await muatSemesterAktif();
-  if (semesterID()) {
-    await muatKRS();
-    await muatKelas();
+  if (Object.keys(dataAwalKRS).length > 0) {
+    dataKRS = dataAwalKRS;
+    renderKRS();
+  }
+  if (Object.keys(dataAwalKelas).length > 0) {
+    kelasTersedia = dataAwalKelas;
+    renderKelas();
   }
 })();
 </script>

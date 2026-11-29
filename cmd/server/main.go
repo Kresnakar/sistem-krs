@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"net/http"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/kresnakar/sistem-krs/internal/auth"
 	"github.com/kresnakar/sistem-krs/internal/daftartunggu"
 	"github.com/kresnakar/sistem-krs/internal/database"
+	"github.com/kresnakar/sistem-krs/internal/halaman"
 	"github.com/kresnakar/sistem-krs/internal/kelas"
 	"github.com/kresnakar/sistem-krs/internal/kesetaraan"
 	"github.com/kresnakar/sistem-krs/internal/krs"
@@ -74,12 +76,54 @@ func main() {
 	rootMux := http.NewServeMux()
 
 	// Login dan logout
-	rootMux.HandleFunc("/login", auth.LoginHandler(db, store))
+	loginHalaman, err := halaman.Muat("templates", "login")
+	if err != nil {
+		log.Fatal(err)
+	}
+	rootMux.HandleFunc("/login", auth.LoginHandler(db, store, loginHalaman))
 	rootMux.HandleFunc("/logout", auth.LogoutHandler(store))
 
+	// Modul KRS (dibutakan untuk data dashboard Admin Prodi).
+	krsRepo := krs.NewRepository(db)
+	krsService := krs.NewService(krsRepo)
+
 	// Dashboard Admin Prodi
+	adminHalaman, err := halaman.Muat("templates", "index")
+	if err != nil {
+		log.Fatal(err)
+	}
 	adminPage := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, "web/index.html")
+		data := halaman.Data{Judul: "Sistem KRS - Modul Kurikulum & Prasyarat"}
+
+		// Populasi data awal untuk render server-side (html/template).
+		if mk, err := mkRepo.GetAll(r.Context()); err == nil {
+			b, mErr := json.Marshal(mk)
+			if mErr == nil {
+				_ = json.Unmarshal(b, &data.MataKuliah)
+			}
+		}
+		if ks, err := ksRepo.GetAll(r.Context()); err == nil {
+			b, mErr := json.Marshal(ks)
+			if mErr == nil {
+				_ = json.Unmarshal(b, &data.Kesetaraan)
+			}
+		}
+		if sem, err := krsService.DaftarSemester(r.Context()); err == nil {
+			b, mErr := json.Marshal(sem)
+			if mErr == nil {
+				_ = json.Unmarshal(b, &data.Semester)
+			}
+		}
+		if per, err := krsService.DaftarPeriode(r.Context()); err == nil {
+			b, mErr := json.Marshal(per)
+			if mErr == nil {
+				_ = json.Unmarshal(b, &data.Periode)
+			}
+		}
+
+		if err := adminHalaman.Render(w, r, "index", data); err != nil {
+			http.Error(w, "Gagal menampilkan halaman", http.StatusInternalServerError)
+		}
 	})
 
 	rootMux.Handle(
@@ -124,9 +168,45 @@ func main() {
 		),
 	)
 
-	// Halaman dashboard Mahasiswa dan Dosen Wali.
+	// Halaman dashboard Mahasiswa.
+	mahasiswaHalaman, err := halaman.Muat("templates", "mahasiswa")
+	if err != nil {
+		log.Fatal(err)
+	}
 	mahasiswaPage := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, "web/mahasiswa.html")
+		ctx := r.Context()
+
+		data := halaman.Data{Judul: "Dashboard Mahasiswa — Sistem KRS"}
+		data.KRS = map[string]any{}
+		data.Kelas = []map[string]any{}
+
+		if session, err := store.Get(r, auth.SessionName); err == nil {
+			if nim, ok := session.Values["nim"].(string); ok {
+				semester, _, err := krsService.AmbilSemesterAktif(ctx)
+				if err == nil && semester != nil && semester.ID > 0 {
+					kelasList, err := krsService.DaftarKelas(ctx, semester.ID)
+					if err == nil {
+						b, mErr := json.Marshal(kelasList)
+						if mErr == nil {
+							_ = json.Unmarshal(b, &data.Kelas)
+						}
+					}
+
+					krsLengkap, err := krsService.AmbilKRSLengkap(ctx, nim, semester.ID)
+					if err == nil && krsLengkap != nil {
+						b, mErr := json.Marshal(krsLengkap)
+						if mErr == nil {
+							_ = json.Unmarshal(b, &data.KRS)
+						}
+					}
+				}
+			}
+		}
+
+		if err := mahasiswaHalaman.Render(w, r, "mahasiswa", data); err != nil {
+			http.Error(w, "Gagal menampilkan halaman", http.StatusInternalServerError)
+			return
+		}
 	})
 	rootMux.Handle(
 		"/mahasiswa",
@@ -135,8 +215,34 @@ func main() {
 		),
 	)
 
+	dosenHalaman, err := halaman.Muat("templates", "dosen")
+	if err != nil {
+		log.Fatal(err)
+	}
 	dosenPage := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, "web/dosen.html")
+		ctx := r.Context()
+
+		data := halaman.Data{Judul: "Dashboard Dosen Wali — Sistem KRS"}
+		data.DaftarKRS = []map[string]any{}
+
+		if session, err := store.Get(r, auth.SessionName); err == nil {
+			if raw, ok := session.Values["dosen_wali_id"]; ok {
+				if dosenWaliID, ok := raw.(int64); ok && dosenWaliID > 0 {
+					krsList, err := krsService.DaftarKRSDosen(ctx, int(dosenWaliID))
+					if err == nil {
+						b, mErr := json.Marshal(krsList)
+						if mErr == nil {
+							_ = json.Unmarshal(b, &data.DaftarKRS)
+						}
+					}
+				}
+			}
+		}
+
+		if err := dosenHalaman.Render(w, r, "dosen", data); err != nil {
+			http.Error(w, "Gagal menampilkan halaman", http.StatusInternalServerError)
+			return
+		}
 	})
 	rootMux.Handle(
 		"/dosen",
@@ -158,7 +264,7 @@ func main() {
 	)
 
 	// // Halaman memakai html/template (layout, header, sidebar, content, footer).
-	// halamanIta, err := halaman.Muat("web/templates", "rekap")
+	// halamanIta, err := halaman.Muat("templates", "rekap")
 	// if err != nil {
 	// 	log.Fatal(err)
 	// }
@@ -171,8 +277,6 @@ func main() {
 	// )
 
 	// 6. Modul KRS (dari feature/krs) — didaftarkan ke rootMux
-	krsRepo := krs.NewRepository(db)
-	krsService := krs.NewService(krsRepo)
 	krsHandler := krs.NewHandler(krsService, store)
 
 	// 7. Modul Daftar Tunggu
