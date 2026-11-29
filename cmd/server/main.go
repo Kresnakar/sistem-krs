@@ -141,30 +141,23 @@ func main() {
 		),
 	)
 
-	// Dashboard role lain sementara belum tersedia
-	placeholder := func(role string) http.Handler {
-		return auth.RequireAuth(store)(
-			auth.RequireRole(store, role)(
-				http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					http.Error(
-						w,
-						"Dashboard "+role+" belum dibuat",
-						http.StatusNotImplemented,
-					)
-				}),
-			),
-		)
+	// Dashboard Kaprodi
+	kaprodiHalaman, err := halaman.Muat("templates", "kaprodi")
+	if err != nil {
+		log.Fatal(err)
 	}
 
-	// Kaprodi (hak baca) langsung diarahkan ke halaman rekap.
-	// placeholder() tetap dipertahankan agar kode anggota lain tidak berubah.
-	_ = placeholder
+	kaprodiPage := kaprodiHalaman.Handler(
+		"kaprodi",
+		halaman.Data{
+			Judul: "Dashboard Kaprodi — Sistem KRS",
+		},
+	)
+
 	rootMux.Handle(
 		"/kaprodi",
 		auth.RequireAuth(store)(
-			auth.RequireRole(store, "Kaprodi")(
-				http.RedirectHandler("/rekap", http.StatusSeeOther),
-			),
+			auth.RequireRole(store, "Kaprodi")(kaprodiPage),
 		),
 	)
 
@@ -263,18 +256,18 @@ func main() {
 		),
 	)
 
-	// // Halaman memakai html/template (layout, header, sidebar, content, footer).
-	// halamanIta, err := halaman.Muat("templates", "rekap")
-	// if err != nil {
-	// 	log.Fatal(err)
-	// }
-	// rekapPage := halamanIta.Handler("rekap", halaman.Data{Judul: "Rekap KRS"})
-	// rootMux.Handle(
-	// 	"/rekap",
-	// 	auth.RequireAuth(store)(
-	// 		auth.RequireRole(store, "Admin Prodi", "Kaprodi")(rekapPage),
-	// 	),
-	// )
+	// Halaman rekap (/rekap): Admin Prodi dan Kaprodi. Juga ditampilkan di tab 6 dasbor Admin (?embed=1).
+	rekapHalaman, err := halaman.Muat("templates", "rekap")
+	if err != nil {
+		log.Fatal(err)
+	}
+	rekapPage := rekapHalaman.Handler("rekap", halaman.Data{Judul: "Rekap Peserta Kelas & Daftar Tunggu — Sistem KRS"})
+	rootMux.Handle(
+		"/rekap",
+		auth.RequireAuth(store)(
+			auth.RequireRole(store, "Admin Prodi", "Kaprodi")(rekapPage),
+		),
+	)
 
 	// 6. Modul KRS (dari feature/krs) — didaftarkan ke rootMux
 	krsHandler := krs.NewHandler(krsService, store)

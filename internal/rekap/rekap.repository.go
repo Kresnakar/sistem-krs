@@ -380,12 +380,16 @@ func (r *Repository) ListStatusKRS(ctx context.Context, semesterID, dosenWaliID 
 		       COALESCE(k.status, 'Belum Mengisi'),
 		       COALESCE(k.total_sks, 0), COALESCE(k.batas_sks, 0),
 		       COALESCE(DATE_FORMAT(k.diajukan_pada, '%Y-%m-%d %H:%i'), ''),
-		       COALESCE(DATE_FORMAT(k.disetujui_pada, '%Y-%m-%d %H:%i'), '')
+		       COALESCE(DATE_FORMAT(k.disetujui_pada, '%Y-%m-%d %H:%i'), ''),
+		       (SELECT p.selesai_krs FROM periode_krs p
+		         WHERE p.semester_id = ? ORDER BY p.id DESC LIMIT 1),
+		       (SELECT p.selesai_perubahan FROM periode_krs p
+		         WHERE p.semester_id = ? ORDER BY p.id DESC LIMIT 1)
 		FROM mahasiswa m
 		LEFT JOIN dosen_wali dw ON dw.id = m.dosen_wali_id
 		LEFT JOIN krs k ON k.nim = m.nim AND k.semester_id = ?
 		WHERE m.status_aktif = 1`
-	args := []any{semesterID}
+	args := []any{semesterID, semesterID, semesterID}
 
 	if dosenWaliID > 0 {
 		query += ` AND m.dosen_wali_id = ?`
@@ -399,16 +403,40 @@ func (r *Repository) ListStatusKRS(ctx context.Context, semesterID, dosenWaliID 
 	}
 	defer rows.Close()
 
+	sekarang := time.Now()
 	list := []StatusKRSRekap{}
 	for rows.Next() {
 		var s StatusKRSRekap
+		var selesaiKRS, selesaiPerubahan sql.NullTime
 		if err := rows.Scan(&s.NIM, &s.Nama, &s.Angkatan, &s.DosenWali, &s.Status,
-			&s.TotalSKS, &s.BatasSKS, &s.Diajukan, &s.Disetujui); err != nil {
+			&s.TotalSKS, &s.BatasSKS, &s.Diajukan, &s.Disetujui,
+			&selesaiKRS, &selesaiPerubahan); err != nil {
 			return nil, err
 		}
+		s.Status = StatusEfektif(s.Status, selesaiKRS, selesaiPerubahan, sekarang)
 		list = append(list, s)
 	}
 	return list, rows.Err()
+}
+
+// StatusEfektif menandai KRS yang kedaluwarsa (F-KRS-17) tanpa mengubah data:
+//   - Draft menjadi Kedaluwarsa setelah masa pengisian KRS berakhir (selesai_krs).
+//   - Diajukan menjadi Kedaluwarsa setelah seluruh masa perubahan berakhir
+//     (selesai_perubahan), karena skema belum memiliki jendela persetujuan dosen wali.
+//
+// Status lain (Disetujui, Ditolak, Belum Mengisi) tidak berubah.
+func StatusEfektif(status string, selesaiKRS, selesaiPerubahan sql.NullTime, sekarang time.Time) string {
+	switch status {
+	case "Draft":
+		if selesaiKRS.Valid && sekarang.After(selesaiKRS.Time) {
+			return "Kedaluwarsa"
+		}
+	case "Diajukan":
+		if selesaiPerubahan.Valid && sekarang.After(selesaiPerubahan.Time) {
+			return "Kedaluwarsa"
+		}
+	}
+	return status
 }
 
 // ------------------------------------------------------------------- opsi

@@ -51,6 +51,13 @@
   .badge-menunggu { background: #fef3c7; color: #92400e; }
   .muted { color: #64748b; font-size: 13px; }
   #detail-krs { display: none; }
+  .bulk-toolbar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 12px; margin: 12px 0 4px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+  }
+  .bulk-toolbar .muted { margin-right: auto; }
+  .row-check, .select-all { width: 16px; height: 16px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -68,16 +75,24 @@
     <h3>KRS Mahasiswa Bimbingan</h3>
     <button class="btn-secondary" onclick="muatKRS()">Muat Ulang</button>
 
+    <div class="bulk-toolbar">
+      <label><input class="select-all" type="checkbox" onchange="pilihSemua('krs', this.checked)"> Pilih semua</label>
+      <span id="jumlah-krs-dipilih" class="muted">0 KRS dipilih</span>
+      <button class="btn-primary" onclick="keputusanMassal('krs', 'setujui')">Setujui yang Dipilih</button>
+      <button class="btn-danger" onclick="keputusanMassal('krs', 'tolak')">Tolak yang Dipilih</button>
+    </div>
+
     <table>
       <thead>
         <tr>
-          <th>ID</th><th>NIM</th><th>Nama</th><th>Semester</th><th>Status</th>
+          <th>Pilih</th><th>ID</th><th>NIM</th><th>Nama</th><th>Semester</th><th>Status</th>
           <th>Total SKS</th><th>Diajukan</th><th>Aksi</th>
         </tr>
       </thead>
       <tbody id="tabel-krs">
         {{range .DaftarKRS}}
         <tr>
+          <td>{{if eq .status "Diajukan"}}<input class="row-check check-krs" type="checkbox" value="{{.id}}" onchange="perbaruiJumlah('krs')">{{else}}—{{end}}</td>
           <td>{{.id}}</td>
           <td>{{.nim}}</td>
           <td>{{.nama_mhs}}</td>
@@ -114,9 +129,16 @@
     <h3>Permintaan Perubahan KRS</h3>
     <button class="btn-secondary" onclick="muatPerubahan()">Muat Ulang</button>
 
+    <div class="bulk-toolbar">
+      <label><input class="select-all" type="checkbox" onchange="pilihSemua('perubahan', this.checked)"> Pilih semua</label>
+      <span id="jumlah-perubahan-dipilih" class="muted">0 permintaan dipilih</span>
+      <button class="btn-primary" onclick="keputusanMassal('perubahan', 'setujui')">Setujui yang Dipilih</button>
+      <button class="btn-danger" onclick="keputusanMassal('perubahan', 'tolak')">Tolak yang Dipilih</button>
+    </div>
+
     <table>
       <thead>
-        <tr><th>ID</th><th>NIM</th><th>Nama</th><th>Jenis</th><th>Kelas</th><th>Alasan</th><th>Status</th><th>Aksi</th></tr>
+        <tr><th>Pilih</th><th>ID</th><th>NIM</th><th>Nama</th><th>Jenis</th><th>Kelas</th><th>Alasan</th><th>Status</th><th>Aksi</th></tr>
       </thead>
       <tbody id="tabel-perubahan"></tbody>
     </table>
@@ -168,12 +190,13 @@ function formatTanggal(value) {
 function renderKRSList(data) {
   const tbody = document.getElementById('tabel-krs');
   if (!data || !data.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="muted">Belum ada KRS bimbingan.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="muted">Belum ada KRS bimbingan.</td></tr>';
     return;
   }
 
   tbody.innerHTML = data.map(k => `
     <tr>
+      <td>${k.status === 'Diajukan' ? `<input class="row-check check-krs" type="checkbox" value="${k.id}" onchange="perbaruiJumlah('krs')">` : '—'}</td>
       <td>${k.id}</td>
       <td>${k.nim}</td>
       <td>${k.nama_mhs}</td>
@@ -270,7 +293,7 @@ async function muatPerubahan() {
     const data = await api('/api/krs/dosen/perubahan');
     const tbody = document.getElementById('tabel-perubahan');
     if (!data || !data.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="muted">Belum ada permintaan perubahan.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="muted">Belum ada permintaan perubahan.</td></tr>';
       return;
     }
 
@@ -278,6 +301,7 @@ async function muatPerubahan() {
       const kelas = (p.detail || []).map(d => `${d.kode_mk} ${d.kode_paralel}`).join(', ');
       return `
         <tr>
+          <td>${p.status === 'Menunggu' ? `<input class="row-check check-perubahan" type="checkbox" value="${p.id}" onchange="perbaruiJumlah('perubahan')">` : '—'}</td>
           <td>${p.id}</td>
           <td>${p.nim}</td>
           <td>${p.nama_mhs}</td>
@@ -329,6 +353,93 @@ async function tolakPerubahan(id) {
   }
 }
 
+
+function pilihSemua(jenis, checked) {
+  const selector = jenis === 'krs' ? '.check-krs' : '.check-perubahan';
+  document.querySelectorAll(selector).forEach(cb => { cb.checked = checked; });
+  perbaruiJumlah(jenis);
+}
+
+function perbaruiJumlah(jenis) {
+  const selector = jenis === 'krs' ? '.check-krs:checked' : '.check-perubahan:checked';
+  const jumlah = document.querySelectorAll(selector).length;
+  const label = document.getElementById(jenis === 'krs' ? 'jumlah-krs-dipilih' : 'jumlah-perubahan-dipilih');
+  if (label) {
+    label.textContent = jenis === 'krs'
+      ? `${jumlah} KRS dipilih`
+      : `${jumlah} permintaan dipilih`;
+  }
+
+  const semuaSelector = jenis === 'krs' ? '.check-krs' : '.check-perubahan';
+  const semua = Array.from(document.querySelectorAll(semuaSelector));
+  document.querySelectorAll('.bulk-toolbar .select-all').forEach((cb, index) => {
+    const toolbarJenis = index === 0 ? 'krs' : 'perubahan';
+    if (toolbarJenis === jenis) {
+      cb.checked = semua.length > 0 && semua.every(item => item.checked);
+      cb.indeterminate = jumlah > 0 && jumlah < semua.length;
+    }
+  });
+}
+
+async function keputusanMassal(jenis, aksi) {
+  const selector = jenis === 'krs' ? '.check-krs:checked' : '.check-perubahan:checked';
+  const ids = Array.from(document.querySelectorAll(selector))
+    .map(cb => Number.parseInt(cb.value, 10))
+    .filter(id => Number.isInteger(id) && id > 0);
+
+  if (!ids.length) {
+    return showNotif('Pilih minimal satu data yang akan diproses', true);
+  }
+  if (ids.length > 100) {
+    return showNotif('Maksimal 100 data dalam satu proses', true);
+  }
+
+  let catatan = '';
+  if (aksi === 'tolak') {
+    catatan = prompt(`Alasan penolakan ${jenis === 'krs' ? 'KRS' : 'perubahan KRS'} (wajib diisi):`);
+    if (catatan === null) return;
+    catatan = catatan.trim();
+    if (!catatan) return showNotif('Catatan penolakan wajib diisi', true);
+  }
+
+  const namaJenis = jenis === 'krs' ? 'KRS' : 'permintaan perubahan KRS';
+  const kataAksi = aksi === 'setujui' ? 'menyetujui' : 'menolak';
+  if (!confirm(`Anda akan ${kataAksi} ${ids.length} ${namaJenis}. Lanjutkan?`)) return;
+
+  const endpoint = jenis === 'krs'
+    ? '/api/krs/dosen/keputusan/krs'
+    : '/api/krs/dosen/keputusan/perubahan';
+
+  try {
+    const hasil = await api(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids, aksi, catatan })
+    });
+
+    const berhasil = Number(hasil.berhasil || 0);
+    const gagal = Number(hasil.gagal || 0);
+    showNotif(`Proses selesai: ${berhasil} berhasil, ${gagal} gagal.`);
+
+    if (jenis === 'krs') {
+      await muatKRS();
+    } else {
+      await muatPerubahan();
+      await muatKRS();
+    }
+
+    if (Array.isArray(hasil.hasil) && hasil.hasil.some(item => !item.berhasil)) {
+      const rincian = hasil.hasil
+        .filter(item => !item.berhasil)
+        .map(item => `ID ${item.id}: ${item.pesan || 'Gagal diproses'}`)
+        .join('\n');
+      alert(`Beberapa data tidak berhasil diproses:\n\n${rincian}`);
+    }
+  } catch (err) {
+    showNotif(err.message, true);
+  }
+}
+
 const dataAwalKRS = {{toJson .DaftarKRS}};
 
 (async function init() {
@@ -338,6 +449,8 @@ const dataAwalKRS = {{toJson .DaftarKRS}};
     await muatKRS();
   }
   await muatPerubahan();
+  perbaruiJumlah('krs');
+  perbaruiJumlah('perubahan');
 })();
 </script>
 </body>

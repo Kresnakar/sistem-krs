@@ -49,6 +49,7 @@
     <button class="tab-btn" onclick="bukaTab('prasyarat', this)">3. Prasyarat AND/OR & Deteksi Siklus</button>
     <button class="tab-btn" onclick="bukaTab('evaluasi', this)">4. Evaluasi Prasyarat Mahasiswa</button>
     <button class="tab-btn" onclick="bukaTab('krs', this)">5. Semester &amp; Periode KRS</button>
+    <button class="tab-btn" onclick="bukaTab('rekap', this)">6. Rekap Peserta Kelas</button>
   </div>
 
   <!-- TAB 1: CRUD MATA KULIAH -->
@@ -274,8 +275,20 @@
       </tbody>
     </table>
   </div>
-</div>
-</div>
+</div> <!-- PENUTUP TAB 5: tab-krs -->
+
+  <!-- TAB 6: REKAP PESERTA KELAS -->
+  <div id="tab-rekap" class="section">
+    <div class="card" style="padding: 10px;">
+      <h3>Rekap Peserta Kelas dan Daftar Tunggu</h3>
+
+      <iframe
+        src="/rekap?embed=1"
+        title="Rekap Peserta Kelas dan Daftar Tunggu"
+        style="width: 100%; min-height: 850px; border: none; border-radius: 8px;">
+      </iframe>
+    </div>
+  </div>
 
 <script>
   let modeEditMK = false;

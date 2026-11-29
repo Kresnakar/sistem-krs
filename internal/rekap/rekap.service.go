@@ -240,11 +240,12 @@ func (s *Service) TabelPermintaan(ctx context.Context, semesterID int) (*Tabel, 
 }
 
 var statusKRSValid = map[string]string{
-	"belum":     "Belum Mengisi",
-	"draft":     "Draft",
-	"diajukan":  "Diajukan",
-	"disetujui": "Disetujui",
-	"ditolak":   "Ditolak",
+	"belum":       "Belum Mengisi",
+	"draft":       "Draft",
+	"diajukan":    "Diajukan",
+	"disetujui":   "Disetujui",
+	"ditolak":     "Ditolak",
+	"kedaluwarsa": "Kedaluwarsa",
 }
 
 // TabelStatusKRS: pemantauan kemajuan KRS per mahasiswa dan per dosen wali (F-REK-07).
@@ -270,13 +271,14 @@ func (s *Service) TabelStatusKRS(ctx context.Context, semesterID, dosenWaliID in
 	}
 
 	type hitung struct {
-		DosenWali string `json:"dosen_wali"`
-		Total     int    `json:"total"`
-		Belum     int    `json:"belum_mengisi"`
-		Draft     int    `json:"draft"`
-		Diajukan  int    `json:"diajukan"`
-		Disetujui int    `json:"disetujui"`
-		Ditolak   int    `json:"ditolak"`
+		DosenWali   string `json:"dosen_wali"`
+		Total       int    `json:"total"`
+		Belum       int    `json:"belum_mengisi"`
+		Draft       int    `json:"draft"`
+		Diajukan    int    `json:"diajukan"`
+		Disetujui   int    `json:"disetujui"`
+		Ditolak     int    `json:"ditolak"`
+		Kedaluwarsa int    `json:"kedaluwarsa"`
 	}
 	ringkas := map[string]*hitung{}
 	urutan := []string{}
@@ -302,6 +304,8 @@ func (s *Service) TabelStatusKRS(ctx context.Context, semesterID, dosenWaliID in
 				target.Disetujui++
 			case "Ditolak":
 				target.Ditolak++
+			case "Kedaluwarsa":
+				target.Kedaluwarsa++
 			}
 		}
 	}
@@ -319,7 +323,9 @@ func (s *Service) TabelStatusKRS(ctx context.Context, semesterID, dosenWaliID in
 			"semester":        sem.Label,
 			"ringkasan_total": total,
 			"ringkasan_dosen": perDosen,
-			"dicetak":         cetakPada(),
+			"aturan_kedaluwarsa": "Draft dianggap kedaluwarsa setelah masa pengisian KRS berakhir; " +
+				"Diajukan dianggap kedaluwarsa setelah masa perubahan berakhir (belum ada jendela persetujuan dosen wali).",
+			"dicetak": cetakPada(),
 		},
 	}
 	for _, m := range list {
