@@ -8,19 +8,22 @@ import (
 	"strings"
 
 	"github.com/gorilla/sessions"
+	"github.com/kresnakar/sistem-krs/internal/ui"
 	"golang.org/x/crypto/bcrypt"
-
-	"github.com/kresnakar/sistem-krs/internal/halaman"
 )
 
 func LoginHandler(
 	db *sql.DB,
 	store *sessions.CookieStore,
-	page *halaman.Halaman,
+	app *ui.App,
 ) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
-			page.Handler("login", halaman.Data{Judul: "Login - Sistem KRS"})(w, r)
+			data := ui.Data{Judul: "Login"}
+			if r.URL.Query().Get("logout") == "1" {
+				data.Flash = "Anda telah keluar dari sistem."
+			}
+			app.Render(w, "pages/login.html", data)
 			return
 		}
 
@@ -48,7 +51,6 @@ func LoginHandler(
 				http.Error(w, "Username atau password salah", http.StatusUnauthorized)
 				return
 			}
-
 			http.Error(w, "Terjadi kesalahan server", http.StatusInternalServerError)
 			return
 		}
@@ -68,8 +70,20 @@ func LoginHandler(
 
 		session, err := store.Get(r, SessionName)
 		if err != nil {
-			http.Error(w, "Gagal membuat sesi login", http.StatusInternalServerError)
-			return
+			// Cookie sesi tidak dapat dibaca (rusak, atau kunci sesi sudah
+			// berubah). Buat sesi baru dari nol tanpa membaca cookie lama,
+			// sehingga login tetap bisa dilakukan. Cookie baru yang disimpan
+			// di bawahnya akan menimpa cookie rusak di browser.
+			session = sessions.NewSession(store, SessionName)
+			if store.Options != nil {
+				session.Options = &sessions.Options{
+					Path:     store.Options.Path,
+					MaxAge:   store.Options.MaxAge,
+					HttpOnly: store.Options.HttpOnly,
+					Secure:   store.Options.Secure,
+					SameSite: store.Options.SameSite,
+				}
+			}
 		}
 
 		session.Values["user_id"] = user.ID
@@ -89,22 +103,17 @@ func LoginHandler(
 			return
 		}
 
-		// Tentukan halaman berdasarkan role pengguna
 		var destination string
 
 		switch user.Role {
 		case "Mahasiswa":
 			destination = "/mahasiswa"
-
 		case "Dosen Wali":
 			destination = "/dosen"
-
 		case "Admin Prodi":
 			destination = "/admin"
-
 		case "Kaprodi":
 			destination = "/kaprodi"
-
 		default:
 			http.Error(w, "Role pengguna tidak dikenali", http.StatusForbidden)
 			return
@@ -135,11 +144,10 @@ func LogoutHandler(store *sessions.CookieStore) http.HandlerFunc {
 			return
 		}
 
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		http.Redirect(w, r, "/?logout=1", http.StatusSeeOther)
 	}
 }
 
-// Helper untuk membaca ID pengguna dari sesi.
 func GetUserID(session *sessions.Session) (int, bool) {
 	value, ok := session.Values["user_id"]
 	if !ok {

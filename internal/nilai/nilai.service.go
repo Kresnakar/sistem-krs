@@ -22,6 +22,10 @@ func (s *Service) AmbilTranskripTerbaik(ctx context.Context, nim string) ([]Tran
 	return s.repo.GetTranskripTerbaik(ctx, nim)
 }
 
+func (s *Service) AmbilRiwayatSemester(ctx context.Context, nim string, semesterID int) ([]NilaiMahasiswa, error) {
+	return s.repo.GetRiwayatSemester(ctx, nim, semesterID)
+}
+
 // HitungIPS (Inti Tugas Anda - FR-04)
 // Menghitung IPS berdasarkan seluruh MK yang diambil di semester tersebut.
 func (s *Service) HitungIPS(ctx context.Context, nim string, semesterID int) (*RingkasanSemester, error) {

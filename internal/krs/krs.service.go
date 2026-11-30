@@ -364,33 +364,20 @@ func (s *Service) ValidasiPrasyarat(
 		return nil
 	}
 
-	anak := make(map[int][]PrasyaratNode)
-	var roots []PrasyaratNode
-
+	// Semua prasyarat langsung harus terpenuhi (AND implisit).
 	for _, node := range nodes {
-		if node.ParentID == nil {
-			roots = append(roots, node)
-		} else {
-			anak[*node.ParentID] = append(
-				anak[*node.ParentID],
-				node,
-			)
+		if node.KodeMKSyarat == "" {
+			continue
 		}
-	}
-
-	// Semua root harus terpenuhi.
-	for _, root := range roots {
-		terpenuhi, err := s.EvaluasiPrasyarat(
+		terpenuhi, err := s.repo.CekPrasyaratLulus(
 			ctx,
 			nim,
-			root,
-			anak,
+			node.KodeMKSyarat,
+			node.NilaiMinimal,
 		)
-
 		if err != nil {
 			return err
 		}
-
 		if !terpenuhi {
 			return errors.New(
 				"prasyarat mata kuliah belum terpenuhi",
@@ -399,83 +386,6 @@ func (s *Service) ValidasiPrasyarat(
 	}
 
 	return nil
-}
-
-func (s *Service) EvaluasiPrasyarat(
-	ctx context.Context,
-	nim string,
-	node PrasyaratNode,
-	anak map[int][]PrasyaratNode,
-) (bool, error) {
-
-	switch node.Tipe {
-
-	case "LEAF":
-		return s.repo.CekPrasyaratLulus(
-			ctx,
-			nim,
-			node.KodeMKSyarat,
-			node.NilaiMinimal,
-		)
-
-	case "AND":
-		children := anak[node.ID]
-
-		if len(children) == 0 {
-			return false, errors.New(
-				"struktur prasyarat AND tidak memiliki anak",
-			)
-		}
-
-		for _, child := range children {
-			lulus, err := s.EvaluasiPrasyarat(
-				ctx,
-				nim,
-				child,
-				anak,
-			)
-
-			if err != nil {
-				return false, err
-			}
-
-			if !lulus {
-				return false, nil
-			}
-		}
-
-		return true, nil
-
-	case "OR":
-		children := anak[node.ID]
-
-		if len(children) == 0 {
-			return false, errors.New(
-				"struktur prasyarat OR tidak memiliki anak",
-			)
-		}
-
-		for _, child := range children {
-			lulus, err := s.EvaluasiPrasyarat(
-				ctx,
-				nim,
-				child,
-				anak,
-			)
-
-			if err != nil {
-				return false, err
-			}
-
-			if lulus {
-				return true, nil
-			}
-		}
-
-		return false, nil
-	}
-
-	return false, errors.New("tipe prasyarat tidak valid")
 }
 
 func (s *Service) ValidasiBentrokJadwal(

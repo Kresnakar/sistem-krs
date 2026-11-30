@@ -1,0 +1,341 @@
+{{define "pages/dashboard_dosen.html"}}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{.Judul}} - Sistem KRS</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f3f4f6; color: #111827; line-height: 1.5; }
+a { color: #2563eb; text-decoration: none; }
+a:hover { text-decoration: underline; }
+.navbar { background: #1f2937; padding: 0.75rem 1.5rem; display: flex; align-items: center; gap: 1.5rem; }
+.navbar a { color: #e5e7eb; text-decoration: none; font-weight: 500; }
+.navbar .brand { font-weight: 700; font-size: 1.25rem; color: #ffffff; }
+.navbar .spacer { flex: 1; }
+.navbar .user { font-size: 0.875rem; color: #9ca3af; }
+.container { max-width: 1300px; margin: 0 auto; padding: 1.5rem; }
+.card { background: #ffffff; border-radius: 0.5rem; border: 1px solid #e5e7eb; padding: 1.5rem; margin-bottom: 1.5rem; }
+.card h2 { font-size: 1.25rem; margin-bottom: 1rem; color: #111827; }
+.btn { display: inline-block; padding: 0.5rem 1rem; background: #2563eb; color: #ffffff; border: none; border-radius: 0.375rem; cursor: pointer; font-size: 0.875rem; }
+.btn:hover { background: #1d4ed8; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-success { background: #16a34a; }
+.btn-success:hover { background: #15803d; }
+.btn-danger { background: #dc2626; }
+.btn-danger:hover { background: #b91c1c; }
+.btn-sm { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+th { background: #f9fafb; font-weight: 600; color: #374151; }
+tr:hover { background: #f9fafb; }
+.badge { display: inline-block; padding: 0.125rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+.badge-draft { background: #e5e7eb; color: #374151; }
+.badge-diajukan { background: #dbeafe; color: #1e40af; }
+.badge-disetujui { background: #d1fae5; color: #065f46; }
+.badge-ditolak { background: #fee2e2; color: #991b1b; }
+.badge-menunggu { background: #fef3c7; color: #92400e; }
+.form-group { margin-bottom: 1rem; }
+.form-group label { display: block; margin-bottom: 0.25rem; font-weight: 500; font-size: 0.875rem; }
+.form-group input, .form-group textarea { width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem; font-size: 0.875rem; }
+.form-group textarea { resize: vertical; }
+.alert { padding: 0.75rem 1rem; border-radius: 0.375rem; margin-bottom: 1rem; font-size: 0.875rem; }
+.alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.alert-info { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+.hidden { display: none; }
+.tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid #e5e7eb; }
+.tab-btn { padding: 0.5rem 1rem; background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer; font-size: 0.875rem; color: #4b5563; white-space: nowrap; }
+.tab-btn.active { color: #2563eb; border-bottom-color: #2563eb; font-weight: 600; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); align-items: center; justify-content: center; z-index: 50; }
+.modal.active { display: flex; }
+.modal-content { background: #ffffff; padding: 1.5rem; border-radius: 0.5rem; min-width: 400px; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; }
+.modal-close { background: transparent; border: none; font-size: 1.5rem; cursor: pointer; line-height: 1; color: #6b7280; }
+.skeleton { background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 0.375rem; height: 1rem; margin-bottom: 0.5rem; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.empty-state { text-align: center; padding: 2rem; color: #6b7280; }
+.detail-row { display: flex; border-bottom: 1px solid #e5e7eb; padding: 0.5rem 0; }
+.detail-label { width: 140px; font-weight: 600; color: #374151; }
+.decision-group { display: flex; gap: 0.5rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<nav class="navbar">
+    <a href="/" class="brand">Sistem KRS</a>
+    <div class="spacer"></div>
+    {{if .User}}
+        <a href="/{{.User.role_path}}" class="{{if eq .User.active_page "dashboard" }}active{{end}}">Dashboard</a>
+        <form method="POST" action="/logout" style="display: inline;">
+            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Yakin ingin keluar?')">Keluar</button>
+        </form>
+        <span class="user">{{.User.username}} ({{.User.role}})</span>
+    {{else}}
+        <a href="/login">Masuk</a>
+    {{end}}
+</nav>
+
+<div class="container">
+    <h2>Dashboard Dosen Wali</h2>
+    <p>Selamat datang, <strong>{{.User.username}}</strong>. Verifikasi dan berikan keputusan atas KRS mahasiswa bimbingan Anda.</p>
+
+    <div id="alert"></div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab(event, 'krs')">KRS Bimbingan</button>
+        <button class="tab-btn" onclick="openTab(event, 'perubahan')">Permintaan Perubahan</button>
+    </div>
+
+    <!-- TAB: KRS BIMBINGAN -->
+    <div id="krs" class="tab-content active">
+        <div class="card">
+            <h2>Daftar KRS Mahasiswa Bimbingan</h2>
+            <div id="krs-loading" class="hidden"><div class="skeleton"></div></div>
+            <div id="krs-empty" class="hidden empty-state"><p>Tidak ada KRS mahasiswa bimbingan.</p></div>
+            <table id="krs-table">
+                <thead>
+                    <tr><th>NIM</th><th>Nama Mahasiswa</th><th>Semester</th><th>Total SKS</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="krs-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MODAL: DETAIL KRS -->
+    <div id="modal-detail" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="margin:0">Detail KRS</h3>
+                <button class="modal-close" onclick="tutupDetail()">&times;</button>
+            </div>
+            <div id="detail-content"></div>
+            <div class="decision-group" id="detail-actions">
+                <button class="btn btn-success" onclick="keputusanKRS(true)">Setujui</button>
+                <button class="btn btn-danger" onclick="keputusanKRS(false)">Tolak</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB: PERMINTAAN PERUBAHAN -->
+    <div id="perubahan" class="tab-content">
+        <div class="card">
+            <h2>Permintaan Perubahan KRS</h2>
+            <div id="perubahan-loading" class="hidden"><div class="skeleton"></div></div>
+            <div id="perubahan-empty" class="hidden empty-state"><p>Tidak ada permintaan perubahan.</p></div>
+            <table id="perubahan-table">
+                <thead>
+                    <tr><th>NIM</th><th>Nama Mahasiswa</th><th>Jenis</th><th>Alasan</th><th>Kelas</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="perubahan-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const API = '/api';
+let detailKrsId = null;
+
+function showAlert(msg, type) {
+    const el = document.getElementById('alert');
+    el.innerHTML = '<div class="alert alert-' + type + '">' + escapeHtml(msg) + '</div>';
+    setTimeout(() => el.innerHTML = '', 5000);
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function openTab(evt, tabName) {
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabName).classList.add('active');
+    evt.currentTarget.classList.add('active');
+    if (tabName === 'krs') loadKRS();
+    if (tabName === 'perubahan') loadPerubahan();
+}
+
+async function api(path, opts = {}) {
+    const res = await fetch(API + path, {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...opts.headers },
+        ...opts
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Terjadi kesalahan');
+    }
+    return res.json();
+}
+
+/* ---------- KRS BIMBINGAN ---------- */
+async function loadKRS() {
+    const el = document.getElementById('krs-loading');
+    const empty = document.getElementById('krs-empty');
+    const table = document.getElementById('krs-table');
+    const body = document.getElementById('krs-table-body');
+    el.classList.remove('hidden'); table.classList.add('hidden'); empty.classList.add('hidden');
+    try {
+        const list = await api('/krs/dosen/krs');
+        body.innerHTML = '';
+        if (!list || list.length === 0) {
+            el.classList.add('hidden'); empty.classList.remove('hidden');
+            return;
+        }
+        list.forEach(k => {
+            const tr = document.createElement('tr');
+            const badgeClass = 'badge-' + (k.status || 'draft').toLowerCase().replace(' ', '-');
+            tr.innerHTML = `
+                <td>${escapeHtml(k.nim)}</td>
+                <td>${escapeHtml(k.nama_mhs || '-')}</td>
+                <td>${k.semester_id || '-'}</td>
+                <td>${k.total_sks || '-'}</td>
+                <td><span class="badge ${badgeClass}">${k.status || '-'}</span></td>
+                <td>
+                    <button class="btn btn-secondary btn-sm" onclick="lihatDetail(${k.id})">Lihat Detail</button>
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+        el.classList.add('hidden'); table.classList.remove('hidden');
+    } catch (e) {
+        el.classList.add('hidden'); showAlert(e.message, 'error');
+    }
+}
+
+async function lihatDetail(krsId) {
+    detailKrsId = krsId;
+    const el = document.getElementById('detail-content');
+    el.innerHTML = '<div class="skeleton"></div><div class="skeleton" style="width:50%"></div>';
+    document.getElementById('modal-detail').classList.add('active');
+    try {
+        const data = await api('/krs/dosen/krs/' + krsId);
+        renderDetail(data);
+    } catch (e) {
+        el.innerHTML = '<div class="empty-state error">Gagal memuat detail: ' + escapeHtml(e.message) + '</div>';
+    }
+}
+
+function renderDetail(data) {
+    const el = document.getElementById('detail-content');
+    const krs = data;
+    const detail = (data.detail_lengkap || data.detail || []);
+    let html = '<div class="detail-row"><span class="detail-label">NIM</span><span>' + escapeHtml(krs.nim) + '</span></div>';
+    html += '<div class="detail-row"><span class="detail-label">Semester</span><span>' + (krs.semester_id || '-') + '</span></div>';
+    html += '<div class="detail-row"><span class="detail-label">Status</span><span><span class="badge badge-' + (krs.status || 'draft').toLowerCase() + '">' + escapeHtml(krs.status) + '</span></span></div>';
+    html += '<div class="detail-row"><span class="detail-label">Total SKS</span><span>' + (krs.total_sks || '-') + '</span></div>';
+    html += '<div class="detail-row"><span class="detail-label">Batas SKS</span><span>' + (krs.batas_sks || '-') + '</span></div>';
+    if (krs.diajukan_pada) html += '<div class="detail-row"><span class="detail-label">Diajukan Pada</span><span>' + new Date(krs.diajukan_pada).toLocaleString() + '</span></div>';
+    if (krs.disetujui_pada) html += '<div class="detail-row"><span class="detail-label">Disetujui Pada</span><span>' + new Date(krs.disetujui_pada).toLocaleString() + '</span></div>';
+    if (krs.catatan_penolakan) html += '<div class="detail-row"><span class="detail-label">Catatan Penolakan</span><span>' + escapeHtml(krs.catatan_penolakan) + '</span></div>';
+
+    html += '<h4 style="margin-top:1rem">Detail Kelas</h4>';
+    html += '<table><thead><tr><th>Mata Kuliah</th><th>Kelas</th><th>SKS</th><th>Status</th><th>Persetujuan</th></tr></thead><tbody>';
+    if (!detail || detail.length === 0) {
+        html += '<tr><td colspan="5" class="empty-state">Tidak ada detail kelas.</td></tr>';
+    } else {
+        detail.forEach(d => {
+            const badgeClass = 'badge-' + (d.status_persetujuan || d.status).toLowerCase().replace(' ', '-');
+            html += '<tr>';
+            html += '<td>' + escapeHtml(d.nama_mk || '-') + '</td>';
+            html += '<td>' + escapeHtml(d.kode_paralel || '-') + '</td>';
+            html += '<td>' + (d.sks || '-') + '</td>';
+            html += '<td><span class="badge">' + escapeHtml(d.status) + '</span></td>';
+            html += '<td><span class="badge ' + badgeClass + '">' + escapeHtml(d.status_persetujuan || '-') + '</span></td>';
+            html += '</tr>';
+        });
+    }
+    html += '</tbody></table>';
+    el.innerHTML = html;
+    document.getElementById('detail-actions').classList.remove('hidden');
+}
+
+function tutupDetail() {
+    document.getElementById('modal-detail').classList.remove('active');
+    detailKrsId = null;
+}
+
+async function keputusanKRS(setujui) {
+    if (!detailKrsId) return;
+    let catatan = '';
+    if (!setujui) {
+        catatan = prompt('Masukkan alasan penolakan:');
+        if (catatan === null) return;
+    }
+    try {
+        const path = setujui ? '/krs/dosen/krs/' + detailKrsId + '/setujui' : '/krs/dosen/krs/' + detailKrsId + '/tolak';
+        await api(path, {
+            method: 'POST',
+            body: JSON.stringify({ catatan: catatan })
+        });
+        showAlert(setujui ? 'KRS disetujui' : 'KRS ditolak', 'success');
+        tutupDetail();
+        loadKRS();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+/* ---------- PERMINTAAN PERUBAHAN ---------- */
+async function loadPerubahan() {
+    const el = document.getElementById('perubahan-loading');
+    const empty = document.getElementById('perubahan-empty');
+    const table = document.getElementById('perubahan-table');
+    const body = document.getElementById('perubahan-table-body');
+    el.classList.remove('hidden'); table.classList.add('hidden'); empty.classList.add('hidden');
+    try {
+        const list = await api('/krs/dosen/perubahan');
+        body.innerHTML = '';
+        if (!list || list.length === 0) {
+            el.classList.add('hidden'); empty.classList.remove('hidden');
+            return;
+        }
+        list.forEach(p => {
+            const tr = document.createElement('tr');
+            const badgeClass = 'badge-' + (p.status || 'menunggu').toLowerCase().replace(' ', '-');
+            const detailKelas = (p.detail || []).map(d => d.kode_mk + ' ' + d.kode_paralel).join(', ');
+            tr.innerHTML = `
+                <td>${escapeHtml(p.nim)}</td>
+                <td>${escapeHtml(p.nama_mhs || '-')}</td>
+                <td>${escapeHtml(p.jenis_perubahan || '-')}</td>
+                <td>${escapeHtml(p.alasan || '-')}</td>
+                <td>${escapeHtml(detailKelas || '-')}</td>
+                <td><span class="badge ${badgeClass}">${p.status || '-'}</span></td>
+                <td>
+                    <button class="btn btn-success btn-sm" onclick="keputusanPerubahan(${p.id}, true)">Setujui</button>
+                    <button class="btn btn-danger btn-sm" onclick="keputusanPerubahan(${p.id}, false)">Tolak</button>
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+        el.classList.add('hidden'); table.classList.remove('hidden');
+    } catch (e) {
+        el.classList.add('hidden'); showAlert(e.message, 'error');
+    }
+}
+
+async function keputusanPerubahan(id, setujui) {
+    let catatan = '';
+    if (!setujui) {
+        catatan = prompt('Masukkan alasan penolakan:');
+        if (catatan === null) return;
+    }
+    try {
+        const path = setujui ? '/krs/dosen/perubahan/' + id + '/setujui' : '/krs/dosen/perubahan/' + id + '/tolak';
+        await api(path, { method: 'POST', body: JSON.stringify({ catatan: catatan }) });
+        showAlert(setujui ? 'Perubahan disetujui' : 'Perubahan ditolak', 'success');
+        loadPerubahan();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    loadKRS();
+});
+</script>
+</body>
+</html>
+{{end}}

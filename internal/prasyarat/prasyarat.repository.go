@@ -20,58 +20,70 @@ func NewRepository(db *sql.DB) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) GetAllNodes(ctx context.Context) ([]PrasyaratNode, error) {
-	query := `SELECT id, kode_mk, parent_id, tipe, kode_mk_syarat, nilai_minimal FROM prasyarat_node ORDER BY id ASC`
+func (r *Repository) GetAllPrasyarat(ctx context.Context) ([]Prasaratan, error) {
+	query := `SELECT id, kode_mk, kode_mk_syarat, nilai_minimal FROM prasyarat_node ORDER BY id ASC`
 	rows, err := r.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	return scanNodes(rows)
-}
-
-func (r *Repository) GetNodesByKodeMK(ctx context.Context, kodeMK string) ([]PrasyaratNode, error) {
-	query := `SELECT id, kode_mk, parent_id, tipe, kode_mk_syarat, nilai_minimal FROM prasyarat_node WHERE kode_mk = ? ORDER BY id ASC`
-	rows, err := r.db.QueryContext(ctx, query, kodeMK)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	return scanNodes(rows)
-}
-
-func scanNodes(rows *sql.Rows) ([]PrasyaratNode, error) {
-	list := []PrasyaratNode{}
+	list := []Prasaratan{}
 	for rows.Next() {
-		var n PrasyaratNode
-		var parentID sql.NullInt64
+		var n Prasaratan
 		var kodeSyarat, nilaiMin sql.NullString
-
-		if err := rows.Scan(&n.ID, &n.KodeMK, &parentID, &n.Tipe, &kodeSyarat, &nilaiMin); err != nil {
+		if err := rows.Scan(&n.ID, &n.KodeMK, &kodeSyarat, &nilaiMin); err != nil {
 			return nil, err
 		}
-		if parentID.Valid {
-			val := int(parentID.Int64)
-			n.ParentID = &val
-		}
 		if kodeSyarat.Valid {
-			val := kodeSyarat.String
-			n.KodeMKSyarat = &val
+			n.KodeMKSyarat = &kodeSyarat.String
 		}
 		if nilaiMin.Valid {
-			val := nilaiMin.String
-			n.NilaiMinimal = &val
+			n.NilaiMinimal = &nilaiMin.String
 		}
 		list = append(list, n)
 	}
 	return list, rows.Err()
 }
 
-func (r *Repository) CreateNode(ctx context.Context, n PrasyaratNode) (int, error) {
-	query := `INSERT INTO prasyarat_node (kode_mk, parent_id, tipe, kode_mk_syarat, nilai_minimal) VALUES (?, ?, ?, ?, ?)`
-	res, err := r.db.ExecContext(ctx, query, n.KodeMK, n.ParentID, n.Tipe, n.KodeMKSyarat, n.NilaiMinimal)
+func (r *Repository) GetPrasyaratByKodeMK(ctx context.Context, kodeMK string) ([]Prasaratan, error) {
+	query := `SELECT id, kode_mk, kode_mk_syarat, nilai_minimal FROM prasyarat_node WHERE kode_mk = ? ORDER BY id ASC`
+	rows, err := r.db.QueryContext(ctx, query, kodeMK)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	list := []Prasaratan{}
+	for rows.Next() {
+		var n Prasaratan
+		var kodeSyarat, nilaiMin sql.NullString
+		if err := rows.Scan(&n.ID, &n.KodeMK, &kodeSyarat, &nilaiMin); err != nil {
+			return nil, err
+		}
+		if kodeSyarat.Valid {
+			n.KodeMKSyarat = &kodeSyarat.String
+		}
+		if nilaiMin.Valid {
+			n.NilaiMinimal = &nilaiMin.String
+		}
+		list = append(list, n)
+	}
+	return list, rows.Err()
+}
+
+func (r *Repository) CekPrasyaratAda(ctx context.Context, kodeMK, kodeMKSyarat string) (bool, error) {
+	query := `SELECT COUNT(*) FROM prasyarat_node WHERE kode_mk = ? AND kode_mk_syarat = ?`
+	var count int
+	if err := r.db.QueryRowContext(ctx, query, kodeMK, kodeMKSyarat).Scan(&count); err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func (r *Repository) CreatePrasaratan(ctx context.Context, n Prasaratan) (int, error) {
+	query := `INSERT INTO prasyarat_node (kode_mk, kode_mk_syarat, nilai_minimal) VALUES (?, ?, ?)`
+	res, err := r.db.ExecContext(ctx, query, n.KodeMK, n.KodeMKSyarat, n.NilaiMinimal)
 	if err != nil {
 		return 0, err
 	}
@@ -121,7 +133,6 @@ func (r *Repository) GetRiwayatNilai(ctx context.Context, nim string) (map[strin
 		if err := rows.Scan(&nm.KodeMK, &nm.NilaiHuruf, &nm.Bobot, &nm.Lulus); err != nil {
 			return nil, err
 		}
-		// Simpan nilai tertinggi jika mahasiswa pernah mengulang mata kuliah
 		if existing, ok := hasil[nm.KodeMK]; !ok || nm.Bobot > existing.Bobot {
 			hasil[nm.KodeMK] = nm
 		}

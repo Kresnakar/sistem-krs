@@ -107,11 +107,51 @@ func (r *Repository) GetBySemester(ctx context.Context, semesterID int) ([]*Kela
 	}
 	defer rowsJ.Close()
 
+	for rowsJ.Next() {
+		var jadwal JadwalSesi
+		if err := rowsJ.Scan(
+			&jadwal.ID, &jadwal.KelasID, &jadwal.Hari, &jadwal.JamMulai, &jadwal.JamSelesai, &jadwal.Ruang,
+		); err != nil {
+			return nil, err
+		}
+		if k, ok := mapKelas[jadwal.KelasID]; ok {
+			k.Jadwal = append(k.Jadwal, jadwal)
+		}
+	}
+	if err := rowsJ.Err(); err != nil {
+		return nil, err
+	}
+
+	return listKelas, nil
+}
+
+// GetAll mengambil seluruh kelas aktif beserta detail MK dan jadwalnya.
+func (r *Repository) GetAll(ctx context.Context) ([]*KelasParalel, error) {
+	query := `
+        SELECT k.id, k.kode_mk, mk.nama, k.semester_id, s.tahun_akademik, s.jenis,
+               k.kode_paralel, k.dosen_pengampu, k.kuota, k.terisi, k.status
+        FROM kelas k
+        JOIN mata_kuliah mk ON k.kode_mk = mk.kode_mk
+        JOIN semester s ON k.semester_id = s.id
+        WHERE k.status != 'Dibatalkan'
+        ORDER BY k.semester_id ASC, mk.kode_mk ASC, k.kode_paralel ASC
+    `
+	rows, err := r.db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var listKelas []*KelasParalel
+	mapKelas := make(map[int]*KelasParalel)
+	var kelasIDs []interface{}
+
 	for rows.Next() {
 		var k KelasParalel
 		var tahun, jenis string
 		if err := rows.Scan(
-			&k.ID, &k.KodeMK, &k.NamaMK, &k.SemesterID, &tahun, &jenis, &k.KodeParalel, &k.DosenPengampu, &k.Kuota, &k.Terisi, &k.Status,
+			&k.ID, &k.KodeMK, &k.NamaMK, &k.SemesterID, &tahun, &jenis,
+			&k.KodeParalel, &k.DosenPengampu, &k.Kuota, &k.Terisi, &k.Status,
 		); err != nil {
 			return nil, err
 		}
@@ -120,7 +160,35 @@ func (r *Repository) GetBySemester(ctx context.Context, semesterID int) ([]*Kela
 		listKelas = append(listKelas, &k)
 		kelasIDs = append(kelasIDs, k.ID)
 	}
-	if err := rows.Err(); err != nil {
+
+	if len(listKelas) == 0 {
+		return []*KelasParalel{}, nil
+	}
+
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(kelasIDs)), ",")
+	queryJadwal := fmt.Sprintf(
+		`SELECT id, kelas_id, hari, TIME_FORMAT(jam_mulai, '%%H:%%i'), TIME_FORMAT(jam_selesai, '%%H:%%i'), COALESCE(ruang, '') FROM jadwal_kelas WHERE kelas_id IN (%s)`,
+		placeholders,
+	)
+
+	rowsJ, err := r.db.QueryContext(ctx, queryJadwal, kelasIDs...)
+	if err != nil {
+		return nil, err
+	}
+	defer rowsJ.Close()
+
+	for rowsJ.Next() {
+		var jadwal JadwalSesi
+		if err := rowsJ.Scan(
+			&jadwal.ID, &jadwal.KelasID, &jadwal.Hari, &jadwal.JamMulai, &jadwal.JamSelesai, &jadwal.Ruang,
+		); err != nil {
+			return nil, err
+		}
+		if k, ok := mapKelas[jadwal.KelasID]; ok {
+			k.Jadwal = append(k.Jadwal, jadwal)
+		}
+	}
+	if err := rowsJ.Err(); err != nil {
 		return nil, err
 	}
 

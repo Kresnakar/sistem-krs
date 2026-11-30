@@ -1,0 +1,892 @@
+{{define "pages/dashboard_admin.html"}}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{.Judul}} - Sistem KRS</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f3f4f6; color: #111827; line-height: 1.5; }
+a { color: #2563eb; text-decoration: none; }
+a:hover { text-decoration: underline; }
+.navbar { background: #1f2937; padding: 0.75rem 1.5rem; display: flex; align-items: center; gap: 1.5rem; }
+.navbar a { color: #e5e7eb; text-decoration: none; font-weight: 500; }
+.navbar .brand { font-weight: 700; font-size: 1.25rem; color: #ffffff; }
+.navbar .spacer { flex: 1; }
+.navbar .user { font-size: 0.875rem; color: #9ca3af; }
+.container { max-width: 1300px; margin: 0 auto; padding: 1.5rem; }
+.card { background: #ffffff; border-radius: 0.5rem; border: 1px solid #e5e7eb; padding: 1.5rem; margin-bottom: 1.5rem; }
+.card h2 { font-size: 1.25rem; margin-bottom: 1rem; color: #111827; }
+.btn { display: inline-block; padding: 0.5rem 1rem; background: #2563eb; color: #ffffff; border: none; border-radius: 0.375rem; cursor: pointer; font-size: 0.875rem; }
+.btn:hover { background: #1d4ed8; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-secondary { background: #6b7280; }
+.btn-secondary:hover { background: #4b5563; }
+.btn-success { background: #16a34a; }
+.btn-success:hover { background: #15803d; }
+.btn-danger { background: #dc2626; }
+.btn-danger:hover { background: #b91c1c; }
+.btn-sm { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+th { background: #f9fafb; font-weight: 600; color: #374151; }
+tr:hover { background: #f9fafb; }
+.badge { display: inline-block; padding: 0.125rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+.badge-dibuka { background: #dcfce7; color: #166534; }
+.badge-ditutup { background: #fee2e2; color: #991b1b; }
+.badge-dibatalkan { background: #f3f4f6; color: #374151; }
+.form-group { margin-bottom: 1rem; }
+.form-group label { display: block; margin-bottom: 0.25rem; font-weight: 500; font-size: 0.875rem; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem; font-size: 0.875rem; }
+.form-group textarea { resize: vertical; }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.alert { padding: 0.75rem 1rem; border-radius: 0.375rem; margin-bottom: 1rem; font-size: 0.875rem; }
+.alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.alert-info { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+.hidden { display: none; }
+.tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid #e5e7eb; overflow-x: auto; }
+.tab-btn { padding: 0.5rem 1rem; background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer; font-size: 0.875rem; color: #4b5563; white-space: nowrap; }
+.tab-btn.active { color: #2563eb; border-bottom-color: #2563eb; font-weight: 600; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); align-items: center; justify-content: center; z-index: 50; }
+.modal.active { display: flex; }
+.modal-content { background: #ffffff; padding: 1.5rem; border-radius: 0.5rem; min-width: 350px; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.modal-close { background: transparent; border: none; font-size: 1.5rem; cursor: pointer; line-height: 1; color: #6b7280; }
+.skeleton { background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 0.375rem; height: 1rem; margin-bottom: 0.5rem; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.empty-state { text-align: center; padding: 2rem; color: #6b7280; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+</style>
+</head>
+<body>
+<nav class="navbar">
+    <a href="/" class="brand">Sistem KRS</a>
+    <div class="spacer"></div>
+    {{if .User}}
+        <a href="/{{.User.role_path}}" class="{{if eq .User.active_page "dashboard" }}active{{end}}">Dashboard</a>
+        <form method="POST" action="/logout" style="display: inline;">
+            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Yakin ingin keluar?')">Keluar</button>
+        </form>
+        <span class="user">{{.User.username}} ({{.User.role}})</span>
+    {{else}}
+        <a href="/login">Masuk</a>
+    {{end}}
+</nav>
+
+<div class="container">
+    <h2>Dashboard Admin Prodi</h2>
+    <p>Selamat datang, <strong>{{.User.username}}</strong> ({{.User.role}}). Kelola data kurikulum dan KRS di sini.</p>
+
+    <div id="alert"></div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab(event, 'matakuliah')">Mata Kuliah</button>
+        <button class="tab-btn" onclick="openTab(event, 'kelas')">Kelas</button>
+        <button class="tab-btn" onclick="openTab(event, 'kesetaraan')">Kesetaraan MK</button>
+        <button class="tab-btn" onclick="openTab(event, 'prasyarat')">Prasyarat</button>
+        <button class="tab-btn" onclick="openTab(event, 'semester')">Semester</button>
+        <button class="tab-btn" onclick="openTab(event, 'periode')">Periode KRS</button>
+        <button class="tab-btn" onclick="openTab(event, 'rekap')">Rekap Akademik</button>
+    </div>
+
+    <!-- MATA KULIAH -->
+    <div id="matakuliah" class="tab-content active">
+        <div class="card">
+            <h2>Manajemen Mata Kuliah</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Kode MK</label><input type="text" id="mk-kode" placeholder="Contoh: IF101">
+                </div>
+                <div class="form-group">
+                    <label>Nama</label><input type="text" id="mk-nama" placeholder="Contoh: Pemrograman Web">
+                </div>
+                <div class="form-group">
+                    <label>SKS</label><input type="number" id="mk-sks" placeholder="3" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Kurikulum</label><input type="text" id="mk-kurikulum" placeholder="Contoh: 2023">
+                </div>
+                <div class="form-group">
+                    <label>Aktif</label>
+                    <select id="mk-aktif">
+                        <option value="1">Ya</option>
+                        <option value="0">Tidak</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-success" onclick="simpanMK()">Simpan</button>
+            <button class="btn btn-secondary" onclick="resetMK()">Batal</button>
+            <input type="hidden" id="mk-edit-id">
+            <table>
+                <thead>
+                    <tr><th>Kode MK</th><th>Nama</th><th>SKS</th><th>Kurikulum</th><th>Aktif</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="mk-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- KELAS -->
+    <div id="kelas" class="tab-content">
+        <div class="card">
+            <h2>Manajemen Kelas Paralel</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Semester</label>
+                    <select id="kls-semester">
+                        <option value="">Pilih Semester</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Kode MK</label><input type="text" id="kls-kode-mk" placeholder="Kode MK">
+                </div>
+                <div class="form-group">
+                    <label>Kode Paralel</label><input type="text" id="kls-kode-paralel" placeholder="Contoh: A">
+                </div>
+                <div class="form-group">
+                    <label>Dosen Pengampu</label><input type="text" id="kls-dosen" placeholder="Nama Dosen">
+                </div>
+                <div class="form-group">
+                    <label>Kuota</label><input type="number" id="kls-kuota" placeholder="40" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="kls-status">
+                        <option value="Dibuka">Dibuka</option>
+                        <option value="Ditutup">Ditutup</option>
+                        <option value="Dibatalkan">Dibatalkan</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-success" onclick="simpanKelas()">Simpan</button>
+            <button class="btn btn-secondary" onclick="resetKelas()">Batal</button>
+            <input type="hidden" id="kls-edit-id">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Kode MK</th><th>Nama MK</th><th>Paralel</th><th>Dosen</th><th>Kuota/Terisi</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="kelas-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- KESETEARAAN -->
+    <div id="kesetaraan" class="tab-content">
+        <div class="card">
+            <h2>Kesetaraan Mata Kuliah</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>MK Lama</label><input type="text" id="ks-mk-lama" placeholder="Kode MK lama">
+                </div>
+                <div class="form-group">
+                    <label>MK Baru</label><input type="text" id="ks-mk-baru" placeholder="Kode MK baru">
+                </div>
+                <div class="form-group">
+                    <label>Keterangan</label><input type="text" id="ks-ket" placeholder="Keterangan">
+                </div>
+            </div>
+            <button class="btn btn-success" onclick="simpanKesetaraan()">Simpan</button>
+            <button class="btn btn-secondary" onclick="resetKesetaraan()">Batal</button>
+            <table>
+                <thead>
+                    <tr><th>MK Lama</th><th>MK Baru</th><th>Keterangan</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="kesetaraan-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- PRASYARAT -->
+    <div id="prasyarat" class="tab-content">
+        <div class="card">
+            <h2>Prasyarat Mata Kuliah</h2>
+            <p class="empty-state">Kelola pohon prasyarat per mata kuliah.</p>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Kode MK (target)</label><input type="text" id="pr-kode-mk" placeholder="Kode MK">
+                </div>
+                <div class="form-group">
+                    <label>Kode MK Syarat</label><input type="text" id="pr-kode-syarat" placeholder="Kode MK prasyarat">
+                </div>
+                <div class="form-group">
+                    <label>Nilai Minimal</label><input type="text" id="pr-nilai-min" placeholder="Contoh: C">
+                </div>
+            </div>
+            <button class="btn btn-success" onclick="simpanPrasyarat()">Simpan Node</button>
+            <table>
+                <thead>
+                    <tr><th>Kode MK</th><th>MK Syarat</th><th>Nilai Min.</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="prasyarat-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SEMESTER -->
+    <div id="semester" class="tab-content">
+        <div class="card">
+            <h2>Manajemen Semester</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tahun Akademik</label><input type="text" id="sem-tahun" placeholder="Contoh: 2023/2024">
+                </div>
+                <div class="form-group">
+                    <label>Jenis</label>
+                    <select id="sem-jenis">
+                        <option value="Ganjil">Ganjil</option>
+                        <option value="Genap">Genap</option>
+                        <option value="Antara">Antara</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Aktif</label>
+                    <select id="sem-aktif">
+                        <option value="1">Ya</option>
+                        <option value="0">Tidak</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-success" onclick="simpanSemester()">Simpan</button>
+            <button class="btn btn-secondary" onclick="resetSemester()">Batal</button>
+            <input type="hidden" id="sem-edit-id">
+            <table>
+                <thead>
+                    <tr><th>Tahun Akademik</th><th>Jenis</th><th>Aktif</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="semester-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- PERIODE KRS -->
+    <div id="periode" class="tab-content">
+        <div class="card">
+            <h2>Periode KRS</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Semester</label>
+                    <select id="per-semester">
+                        <option value="">Pilih Semester</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Mulai Pengisian KRS</label><input type="datetime-local" id="per-mulai-krs">
+                </div>
+                <div class="form-group">
+                    <label>Selesai Pengisian KRS</label><input type="datetime-local" id="per-selesai-krs">
+                </div>
+                <div class="form-group">
+                    <label>Mulai Perubahan</label><input type="datetime-local" id="per-mulai-perubahan">
+                </div>
+                <div class="form-group">
+                    <label>Selesai Perubahan</label><input type="datetime-local" id="per-selesai-perubahan">
+                </div>
+            </div>
+            <button class="btn btn-success" onclick="simpanPeriode()">Simpan</button>
+            <table>
+                <thead>
+                    <tr><th>Semester</th><th>Mulai KRS</th><th>Selesai KRS</th><th>Mulai Perubahan</th><th>Selesai Perubahan</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="periode-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- REKAP -->
+    <div id="rekap" class="tab-content">
+        <div class="card">
+            <h2>Rekapitulasi Akademik</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Semester</label>
+                    <select id="rek-semester">
+                        <option value="">Semua Semester</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+                <button class="btn" onclick="loadRekap('kelas')">Rekap Kelas</button>
+                <button class="btn btn-secondary" onclick="loadRekap('permintaan')">Permintaan Perubahan</button>
+                <button class="btn btn-secondary" onclick="loadRekap('status-krs')">Status KRS</button>
+            </div>
+            <div id="rekap-content"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const API = '/api';
+let editMKId = null;
+let editKelasId = null;
+let semesterMap = {};
+
+function showAlert(msg, type) {
+    const el = document.getElementById('alert');
+    el.innerHTML = '<div class="alert alert-' + type + '">' + escapeHtml(msg) + '</div>';
+    setTimeout(() => el.innerHTML = '', 5000);
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function openTab(evt, tabName) {
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabName).classList.add('active');
+    evt.currentTarget.classList.add('active');
+    if (tabName === 'matakuliah') loadMK();
+    if (tabName === 'kelas') loadKelas();
+    if (tabName === 'kesetaraan') loadKesetaraan();
+    if (tabName === 'prasyarat') loadPrasyarat();
+    if (tabName === 'semester') loadSemester();
+    if (tabName === 'periode') loadPeriode();
+}
+
+async function api(path, opts = {}) {
+    const res = await fetch(API + path, {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...opts.headers },
+        ...opts
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Terjadi kesalahan');
+    }
+    return res.json();
+}
+
+/* ---------- MATA KULIAH ---------- */
+async function loadMK() {
+    const body = document.getElementById('mk-table-body');
+    body.innerHTML = '<tr><td colspan="6" class="empty-state">Memuat...</td></tr>';
+    try {
+        const list = await api('/mata-kuliah');
+        body.innerHTML = '';
+        if (!list || list.length === 0) {
+            body.innerHTML = '<tr><td colspan="6" class="empty-state">Tidak ada data mata kuliah.</td></tr>';
+            return;
+        }
+        list.forEach(m => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${escapeHtml(m.kode_mk)}</td>
+                <td>${escapeHtml(m.nama)}</td>
+                <td>${m.sks}</td>
+                <td>${escapeHtml(m.kurikulum)}</td>
+                <td><span class="badge">${m.aktif ? 'Aktif' : 'Tidak Aktif'}</span></td>
+                <td>
+                    <button class="btn btn-secondary btn-sm" onclick="editMK('${escapeHtml(m.kode_mk)}', '${escapeHtml(m.nama)}', ${m.sks}, '${escapeHtml(m.kurikulum)}', ${m.aktif})">Ubah</button>
+                    <button class="btn btn-danger btn-sm" onclick="hapusMK('${escapeHtml(m.kode_mk)}')">Hapus</button>
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+    } catch (e) {
+        body.innerHTML = '<tr><td colspan="6" class="empty-state error">Gagal memuat: ' + escapeHtml(e.message) + '</td></tr>';
+        showAlert(e.message, 'error');
+    }
+}
+
+function editMK(kode, nama, sks, kurikulum, aktif) {
+    document.getElementById('mk-edit-id').value = kode;
+    document.getElementById('mk-kode').value = kode;
+    document.getElementById('mk-kode').disabled = true;
+    document.getElementById('mk-nama').value = nama;
+    document.getElementById('mk-sks').value = sks;
+    document.getElementById('mk-kurikulum').value = kurikulum;
+    document.getElementById('mk-aktif').value = aktif ? '1' : '0';
+    editMKId = kode;
+    window.scrollTo(0, 0);
+}
+
+function resetMK() {
+    document.getElementById('mk-edit-id').value = '';
+    document.getElementById('mk-kode').value = '';
+    document.getElementById('mk-kode').disabled = false;
+    document.getElementById('mk-nama').value = '';
+    document.getElementById('mk-sks').value = '';
+    document.getElementById('mk-kurikulum').value = '';
+    document.getElementById('mk-aktif').value = '1';
+    editMKId = null;
+}
+
+async function simpanMK() {
+    const payload = {
+        kode_mk: document.getElementById('mk-kode').value.trim(),
+        nama: document.getElementById('mk-nama').value.trim(),
+        sks: parseInt(document.getElementById('mk-sks').value) || 0,
+        kurikulum: document.getElementById('mk-kurikulum').value.trim(),
+        aktif: document.getElementById('mk-aktif').value === '1'
+    };
+    if (!payload.kode_mk || !payload.nama || !payload.kurikulum || payload.sks <= 0) {
+        showAlert('Semua field wajib diisi dan SKS > 0', 'error');
+        return;
+    }
+    try {
+        const method = editMKId ? 'PUT' : 'POST';
+        const path = editMKId ? '/mata-kuliah/' + encodeURIComponent(editMKId) : '/mata-kuliah';
+        await api(path, { method: method, body: JSON.stringify(payload) });
+        showAlert(editMKId ? 'Mata kuliah berhasil diubah' : 'Mata kuliah berhasil ditambahkan', 'success');
+        resetMK();
+        loadMK();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+async function hapusMK(kode) {
+    if (!confirm('Yakin ingin menghapus mata kuliah ' + kode + '?')) return;
+    try {
+        await api('/mata-kuliah/' + encodeURIComponent(kode), { method: 'DELETE' });
+        showAlert('Mata kuliah berhasil dihapus', 'success');
+        loadMK();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+/* ---------- KELAS ---------- */
+async function loadKelas() {
+    const sem = document.getElementById('kls-semester').value;
+    const body = document.getElementById('kelas-table-body');
+    body.innerHTML = '<tr><td colspan="8" class="empty-state">Memuat...</td></tr>';
+    try {
+        let list;
+        if (sem) {
+            list = await api('/kelas/semester/' + sem);
+        } else {
+            list = await api('/kelas');
+        }
+        body.innerHTML = '';
+        if (!list || list.length === 0) {
+            body.innerHTML = '<tr><td colspan="8" class="empty-state">Tidak ada data kelas.</td></tr>';
+            return;
+        }
+        list.forEach(k => {
+            const tr = document.createElement('tr');
+            const badgeClass = 'badge-' + (k.status || 'dibuka').toLowerCase();
+            const sisa = (k.kuota || 0) - (k.terisi || 0);
+            tr.innerHTML = `
+                <td>${k.id}</td>
+                <td>${escapeHtml(k.kode_mk)}</td>
+                <td>${escapeHtml(k.nama_mk || '-')}</td>
+                <td>${escapeHtml(k.kode_paralel)}</td>
+                <td>${escapeHtml(k.dosen_pengampu || '-')}</td>
+                <td>${k.kuota} / ${k.terisi} (sisa ${sisa})</td>
+                <td><span class="badge ${badgeClass}">${k.status}</span></td>
+                <td>
+                    <button class="btn btn-secondary btn-sm" onclick="editKelas(${k.id}, '${escapeHtml(k.kode_mk)}', '${escapeHtml(k.kode_paralel)}', '${escapeHtml(k.dosen_pengampu || '')}', ${k.kuota}, '${k.status}', ${k.semester_id})">Ubah</button>
+                    <button class="btn btn-danger btn-sm" onclick="hapusKelas(${k.id})">Hapus</button>
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+    } catch (e) {
+        body.innerHTML = '<tr><td colspan="8" class="empty-state error">Gagal memuat: ' + escapeHtml(e.message) + '</td></tr>';
+        showAlert(e.message, 'error');
+    }
+}
+
+function editKelas(id, kodeMK, paralel, dosen, kuota, status, semesterId) {
+    document.getElementById('kls-edit-id').value = id;
+    document.getElementById('kls-semester').value = semesterId || '';
+    document.getElementById('kls-kode-mk').value = kodeMK;
+    document.getElementById('kls-kode-paralel').value = paralel;
+    document.getElementById('kls-dosen').value = dosen;
+    document.getElementById('kls-kuota').value = kuota;
+    document.getElementById('kls-status').value = status;
+    editKelasId = id;
+    window.scrollTo(0, 0);
+}
+
+function resetKelas() {
+    document.getElementById('kls-edit-id').value = '';
+    document.getElementById('kls-semester').value = '';
+    document.getElementById('kls-kode-mk').value = '';
+    document.getElementById('kls-kode-paralel').value = '';
+    document.getElementById('kls-dosen').value = '';
+    document.getElementById('kls-kuota').value = '';
+    document.getElementById('kls-status').value = 'Dibuka';
+    editKelasId = null;
+}
+
+async function simpanKelas() {
+    const payload = {
+        kode_mk: document.getElementById('kls-kode-mk').value.trim(),
+        semester_id: parseInt(document.getElementById('kls-semester').value) || 0,
+        kode_paralel: document.getElementById('kls-kode-paralel').value.trim(),
+        dosen_pengampu: document.getElementById('kls-dosen').value.trim(),
+        kuota: parseInt(document.getElementById('kls-kuota').value) || 0,
+        status: document.getElementById('kls-status').value
+    };
+    if (!payload.kode_mk || !payload.semester_id || !payload.kode_paralel || payload.kuota <= 0) {
+        showAlert('Semua field wajib diisi dan kuota > 0', 'error');
+        return;
+    }
+    try {
+        const method = editKelasId ? 'PUT' : 'POST';
+        const path = editKelasId ? '/kelas/' + editKelasId : '/kelas';
+        await api(path, { method: method, body: JSON.stringify(payload) });
+        showAlert(editKelasId ? 'Kelas berhasil diubah' : 'Kelas berhasil ditambahkan', 'success');
+        resetKelas();
+        loadKelas();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+async function hapusKelas(id) {
+    if (!confirm('Yakin ingin menghapus kelas ini?')) return;
+    try {
+        await api('/kelas/' + id, { method: 'DELETE' });
+        showAlert('Kelas berhasil dihapus', 'success');
+        loadKelas();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+/* ---------- KESETEARAAN ---------- */
+async function loadKesetaraan() {
+    const body = document.getElementById('kesetaraan-table-body');
+    body.innerHTML = '<tr><td colspan="4" class="empty-state">Memuat...</td></tr>';
+    try {
+        const list = await api('/kesetaraan');
+        body.innerHTML = '';
+        if (!list || list.length === 0) {
+            body.innerHTML = '<tr><td colspan="4" class="empty-state">Tidak ada data kesetaraan.</td></tr>';
+            return;
+        }
+        list.forEach(k => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${escapeHtml(k.mk_lama)}</td>
+                <td>${escapeHtml(k.mk_baru)}</td>
+                <td>${escapeHtml(k.keterangan || '-')}</td>
+                <td><button class="btn btn-danger btn-sm" onclick="hapusKesetaraan('${escapeHtml(k.mk_lama)}', '${escapeHtml(k.mk_baru)}')">Hapus</button></td>
+            `;
+            body.appendChild(tr);
+        });
+    } catch (e) {
+        body.innerHTML = '<tr><td colspan="4" class="empty-state error">Gagal memuat: ' + escapeHtml(e.message) + '</td></tr>';
+        showAlert(e.message, 'error');
+    }
+}
+
+async function simpanKesetaraan() {
+    const payload = {
+        mk_lama: document.getElementById('ks-mk-lama').value.trim(),
+        mk_baru: document.getElementById('ks-mk-baru').value.trim(),
+        keterangan: document.getElementById('ks-ket').value.trim()
+    };
+    if (!payload.mk_lama || !payload.mk_baru) {
+        showAlert('MK lama dan MK baru wajib diisi', 'error');
+        return;
+    }
+    try {
+        await api('/kesetaraan', { method: 'POST', body: JSON.stringify(payload) });
+        showAlert('Kesetaraan berhasil disimpan', 'success');
+        resetKesetaraan();
+        loadKesetaraan();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+function resetKesetaraan() {
+    document.getElementById('ks-mk-lama').value = '';
+    document.getElementById('ks-mk-baru').value = '';
+    document.getElementById('ks-ket').value = '';
+}
+
+async function hapusKesetaraan(lama, baru) {
+    if (!confirm('Yakin menghapus kesetaraan ' + lama + ' → ' + baru + '?')) return;
+    try {
+        await api('/kesetaraan/' + encodeURIComponent(lama) + '/' + encodeURIComponent(baru), { method: 'DELETE' });
+        showAlert('Kesetaraan berhasil dihapus', 'success');
+        loadKesetaraan();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+/* ---------- PRASYARAT ---------- */
+async function loadPrasyarat() {
+    const body = document.getElementById('prasyarat-table-body');
+    body.innerHTML = '<tr><td colspan="5" class="empty-state">Memuat...</td></tr>';
+    try {
+        const list = await api('/prasyarat');
+        body.innerHTML = '';
+        if (!list || list.length === 0) {
+            body.innerHTML = '<tr><td colspan="5" class="empty-state">Tidak ada data prasyarat.</td></tr>';
+            return;
+        }
+        list.forEach(p => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${escapeHtml(p.kode_mk)}</td>
+                <td>${escapeHtml(p.kode_mk_syarat || '-')}</td>
+                <td>${escapeHtml(p.nilai_minimal || '-')}</td>
+                <td>
+                    <button class="btn btn-danger btn-sm" onclick="hapusPrasyarat('${escapeHtml(p.kode_mk)}')">Hapus Semua</button>
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+    } catch (e) {
+        body.innerHTML = '<tr><td colspan="5" class="empty-state error">Gagal memuat: ' + escapeHtml(e.message) + '</td></tr>';
+        showAlert(e.message, 'error');
+    }
+}
+
+async function simpanPrasyarat() {
+    const payload = {
+        kode_mk: document.getElementById('pr-kode-mk').value.trim(),
+        kode_mk_syarat: document.getElementById('pr-kode-syarat').value.trim() || null,
+        nilai_minimal: document.getElementById('pr-nilai-min').value.trim() || null
+    };
+    if (!payload.kode_mk) {
+        showAlert('Kode MK target wajib diisi', 'error');
+        return;
+    }
+    try {
+        await api('/prasyarat', { method: 'POST', body: JSON.stringify(payload) });
+        showAlert('Node prasyarat berhasil disimpan', 'success');
+        loadPrasyarat();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+async function hapusPrasyarat(kodeMK) {
+    if (!confirm('Yakin ingin menghapus semua node prasyarat untuk ' + kodeMK + '?')) return;
+    try {
+        await api('/prasyarat/' + encodeURIComponent(kodeMK), { method: 'DELETE' });
+        showAlert('Prasyarat berhasil dihapus', 'success');
+        loadPrasyarat();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+/* ---------- SEMESTER ---------- */
+async function loadSemester() {
+    const body = document.getElementById('semester-table-body');
+    body.innerHTML = '<tr><td colspan="5" class="empty-state">Memuat...</td></tr>';
+    try {
+        const list = await api('/krs/admin/semester');
+        body.innerHTML = '';
+        if (!list || list.length === 0) {
+            body.innerHTML = '<tr><td colspan="5" class="empty-state">Tidak ada data semester.</td></tr>';
+            return;
+        }
+        list.forEach(s => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${escapeHtml(s.tahun_akademik)}</td>
+                <td>${escapeHtml(s.jenis)}</td>
+                <td><span class="badge">${s.status_aktif ? 'Aktif' : 'Tidak Aktif'}</span></td>
+                <td>
+                    <button class="btn btn-secondary btn-sm" onclick="editSemester(${s.id}, '${escapeHtml(s.tahun_akademik)}', '${escapeHtml(s.jenis)}', ${s.status_aktif})">Ubah</button>
+                    <button class="btn btn-danger btn-sm" onclick="hapusSemester(${s.id})">Hapus</button>
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+    } catch (e) {
+        body.innerHTML = '<tr><td colspan="5" class="empty-state error">Gagal memuat: ' + escapeHtml(e.message) + '</td></tr>';
+        showAlert(e.message, 'error');
+    }
+}
+
+let editSemesterId = null;
+
+function editSemester(id, tahun, jenis, aktif) {
+    document.getElementById('sem-edit-id').value = id;
+    document.getElementById('sem-tahun').value = tahun;
+    document.getElementById('sem-jenis').value = jenis;
+    document.getElementById('sem-aktif').value = aktif ? '1' : '0';
+    editSemesterId = id;
+    window.scrollTo(0, 0);
+}
+
+function resetSemester() {
+    document.getElementById('sem-edit-id').value = '';
+    document.getElementById('sem-tahun').value = '';
+    document.getElementById('sem-jenis').value = 'Ganjil';
+    document.getElementById('sem-aktif').value = '0';
+    editSemesterId = null;
+}
+
+async function simpanSemester() {
+    const payload = {
+        tahun_akademik: document.getElementById('sem-tahun').value.trim(),
+        jenis: document.getElementById('sem-jenis').value,
+        status_aktif: document.getElementById('sem-aktif').value === '1'
+    };
+    if (!payload.tahun_akademik || !payload.jenis) {
+        showAlert('Tahun akademik dan jenis wajib diisi', 'error');
+        return;
+    }
+    try {
+        const method = editSemesterId ? 'PUT' : 'POST';
+        const path = editSemesterId ? '/krs/admin/semester/' + editSemesterId : '/krs/admin/semester';
+        await api(path, { method: method, body: JSON.stringify(payload) });
+        showAlert(editSemesterId ? 'Semester berhasil diubah' : 'Semester berhasil ditambahkan', 'success');
+        resetSemester();
+        loadSemester();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+async function hapusSemester(id) {
+    if (!confirm('Yakin ingin menghapus semester ini?')) return;
+    try {
+        await api('/krs/admin/semester/' + id, { method: 'DELETE' });
+        showAlert('Semester berhasil dihapus', 'success');
+        loadSemester();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+/* ---------- PERIODE KRS ---------- */
+async function loadPeriode() {
+    const body = document.getElementById('periode-table-body');
+    body.innerHTML = '<tr><td colspan="6" class="empty-state">Memuat...</td></tr>';
+    try {
+        const list = await api('/krs/admin/periode');
+        body.innerHTML = '';
+        if (!list || list.length === 0) {
+            body.innerHTML = '<tr><td colspan="6" class="empty-state">Tidak ada periode KRS.</td></tr>';
+            return;
+        }
+        list.forEach(p => {
+            const tr = document.createElement('tr');
+            const semLabel = semesterMap[p.semester_id] || 'Semester #' + p.semester_id;
+            tr.innerHTML = `
+                <td>${escapeHtml(semLabel)}</td>
+                <td>${p.mulai_krs || '-'}</td>
+                <td>${p.selesai_krs || '-'}</td>
+                <td>${p.mulai_perubahan || '-'}</td>
+                <td>${p.selesai_perubahan || '-'}</td>
+                <td>
+                    <button class="btn btn-success btn-sm" onclick="togglePeriode(${p.id}, 'buka', 'krs')">Buka KRS</button>
+                    <button class="btn btn-success btn-sm" onclick="togglePeriode(${p.id}, 'buka', 'perubahan')">Buka Perubahan</button>
+                    <button class="btn btn-danger btn-sm" onclick="togglePeriode(${p.id}, 'tutup', 'krs')">Tutup KRS</button>
+                    <button class="btn btn-danger btn-sm" onclick="togglePeriode(${p.id}, 'tutup', 'perubahan')">Tutup Perubahan</button>
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+    } catch (e) {
+        body.innerHTML = '<tr><td colspan="6" class="empty-state error">Gagal memuat: ' + escapeHtml(e.message) + '</td></tr>';
+        showAlert(e.message, 'error');
+    }
+}
+
+async function simpanPeriode() {
+    const payload = {
+        semester_id: parseInt(document.getElementById('per-semester').value) || 0,
+        mulai_krs: document.getElementById('per-mulai-krs').value,
+        selesai_krs: document.getElementById('per-selesai-krs').value,
+        mulai_perubahan: document.getElementById('per-mulai-perubahan').value,
+        selesai_perubahan: document.getElementById('per-selesai-perubahan').value
+    };
+    if (!payload.semester_id) { showAlert('Semester ID wajib diisi', 'error'); return; }
+    try {
+        await api('/krs/admin/periode', { method: 'POST', body: JSON.stringify(payload) });
+        showAlert('Periode KRS berhasil ditambahkan', 'success');
+        loadPeriode();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+async function togglePeriode(id, aksi, jenis) {
+    try {
+        await api('/krs/admin/periode/' + id + '/' + aksi, {
+            method: 'POST',
+            body: JSON.stringify({ jenis: jenis })
+        });
+        showAlert('Periode KRS ' + jenis + ' berhasil ' + aksi + 'kan', 'success');
+        loadPeriode();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+/* ---------- REKAP ---------- */
+async function loadRekapSemesterOptions() {
+    try {
+        const list = await api('/krs/admin/semester');
+        const selRekap = document.getElementById('rek-semester');
+        const selKelas = document.getElementById('kls-semester');
+        const selPeriode = document.getElementById('per-semester');
+        if (!list || list.length === 0) return;
+        list.forEach(s => {
+            const label = s.tahun_akademik + ' ' + s.jenis + (s.status_aktif ? ' (Aktif)' : '');
+            semesterMap[s.id] = label;
+            const optRekap = document.createElement('option');
+            optRekap.value = s.id;
+            optRekap.textContent = label;
+            selRekap.appendChild(optRekap);
+
+            const optKelas = document.createElement('option');
+            optKelas.value = s.id;
+            optKelas.textContent = label;
+            selKelas.appendChild(optKelas);
+
+            const optPeriode = document.createElement('option');
+            optPeriode.value = s.id;
+            optPeriode.textContent = label;
+            selPeriode.appendChild(optPeriode);
+        });
+    } catch (e) {
+        // silently ignore; dropdowns stay with placeholder only
+    }
+}
+async function loadRekap(jenis) {
+    const sem = document.getElementById('rek-semester').value;
+    const q = sem ? '?semester_id=' + sem : '';
+    const content = document.getElementById('rekap-content');
+    content.innerHTML = '<div class="empty-state">Memuat...</div>';
+    try {
+        let data;
+        if (jenis === 'kelas') {
+            data = await api('/rekap/kelas' + q);
+        } else if (jenis === 'permintaan') {
+            data = await api('/rekap/permintaan' + q);
+        } else {
+            data = await api('/rekap/status-krs' + q);
+        }
+        renderRekapTable(jenis, data, sem);
+    } catch (e) {
+        content.innerHTML = '<div class="empty-state error">Gagal memuat: ' + escapeHtml(e.message) + '</div>';
+        showAlert(e.message, 'error');
+    }
+}
+
+function renderRekapTable(jenis, t, sem) {
+    const content = document.getElementById('rekap-content');
+    if (!t || !t.kolom || !t.baris) {
+        content.innerHTML = '<div class="empty-state">Tidak ada data.</div>';
+        return;
+    }
+    let html = '<div class="card"><h3>' + escapeHtml(t.judul || 'Rekap') + '</h3>';
+    html += '<table><thead><tr>';
+    t.kolom.forEach(k => html += '<th>' + escapeHtml(k) + '</th>');
+    html += '</tr></thead><tbody>';
+    t.baris.forEach(row => {
+        html += '<tr>';
+        row.forEach(cell => {
+            html += '<td>' + (cell == null ? '' : escapeHtml(String(cell))) + '</td>';
+        });
+        html += '</tr>';
+    });
+    html += '</tbody></table>';
+    // Export tombol
+    html += '<div style="margin-top:1rem;">';
+    ['csv', 'xlsx', 'pdf'].forEach(fmt => {
+        html += '<a href="/api/rekap/' + jenis + '?format=' + fmt + (sem ? '&semester_id=' + sem : '') + '" class="btn btn-secondary btn-sm" style="margin-right:0.5rem;">Unduh ' + fmt.toUpperCase() + '</a>';
+    });
+    html += '</div></div>';
+    content.innerHTML = html;
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+    loadMK();
+    loadKelas();
+    loadKesetaraan();
+    await loadRekapSemesterOptions();
+    loadPeriode();
+});
+</script>
+</body>
+</html>
+{{end}}

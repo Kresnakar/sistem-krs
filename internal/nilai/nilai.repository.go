@@ -79,7 +79,7 @@ func (r *Repository) GetTranskripTerbaik(ctx context.Context, nim string) ([]Tra
 // Mengambil seluruh nilai mahasiswa pada semester spesifik.
 func (r *Repository) GetRiwayatSemester(ctx context.Context, nim string, semesterID int) ([]NilaiMahasiswa, error) {
 	query := `
-        SELECT rn.kode_mk, mk.sks, rn.nilai_huruf, sn.bobot
+        SELECT rn.kode_mk, mk.nama, mk.sks, rn.nilai_huruf, sn.bobot, sn.lulus
         FROM riwayat_nilai rn
         JOIN mata_kuliah mk ON rn.kode_mk = mk.kode_mk
         JOIN skala_nilai sn ON rn.nilai_huruf = sn.nilai_huruf
@@ -94,7 +94,7 @@ func (r *Repository) GetRiwayatSemester(ctx context.Context, nim string, semeste
 	var riwayat []NilaiMahasiswa
 	for rows.Next() {
 		var n NilaiMahasiswa
-		if err := rows.Scan(&n.KodeMK, &n.SKS, &n.NilaiHuruf, &n.Bobot); err != nil {
+		if err := rows.Scan(&n.KodeMK, &n.NamaMK, &n.SKS, &n.NilaiHuruf, &n.Bobot, &n.Lulus); err != nil {
 			return nil, err
 		}
 		riwayat = append(riwayat, n)

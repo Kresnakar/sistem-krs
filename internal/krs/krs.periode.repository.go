@@ -91,6 +91,11 @@ func (r *Repository) UpdateSemester(ctx context.Context, id int, s Semester) err
 	return err
 }
 
+func (r *Repository) HapusSemester(ctx context.Context, id int) error {
+	_, err := r.db.ExecContext(ctx, `DELETE FROM semester WHERE id = ?`, id)
+	return err
+}
+
 // AktifkanSemester memastikan hanya satu semester yang aktif.
 func (r *Repository) AktifkanSemester(ctx context.Context, id int) error {
 	tx, err := r.db.BeginTx(ctx, nil)

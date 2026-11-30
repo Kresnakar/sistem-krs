@@ -1,0 +1,300 @@
+{{define "pages/dashboard_kaprodi.html"}}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{.Judul}} - Sistem KRS</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f3f4f6; color: #111827; line-height: 1.5; }
+a { color: #2563eb; text-decoration: none; }
+a:hover { text-decoration: underline; }
+.navbar { background: #1f2937; padding: 0.75rem 1.5rem; display: flex; align-items: center; gap: 1.5rem; }
+.navbar a { color: #e5e7eb; text-decoration: none; font-weight: 500; }
+.navbar .brand { font-weight: 700; font-size: 1.25rem; color: #ffffff; }
+.navbar .spacer { flex: 1; }
+.navbar .user { font-size: 0.875rem; color: #9ca3af; }
+.container { max-width: 1300px; margin: 0 auto; padding: 1.5rem; }
+.card { background: #ffffff; border-radius: 0.5rem; border: 1px solid #e5e7eb; padding: 1.5rem; margin-bottom: 1.5rem; }
+.card h2 { font-size: 1.25rem; margin-bottom: 1rem; color: #111827; }
+.btn { display: inline-block; padding: 0.5rem 1rem; background: #2563eb; color: #ffffff; border: none; border-radius: 0.375rem; cursor: pointer; font-size: 0.875rem; }
+.btn:hover { background: #1d4ed8; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-secondary { background: #6b7280; }
+.btn-secondary:hover { background: #4b5563; }
+.btn-sm { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+th { background: #f9fafb; font-weight: 600; color: #374151; }
+tr:hover { background: #f9fafb; }
+.badge { display: inline-block; padding: 0.125rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+.badge-draft { background: #e5e7eb; color: #374151; }
+.badge-diajukan { background: #dbeafe; color: #1e40af; }
+.badge-disetujui { background: #d1fae5; color: #065f46; }
+.badge-ditolak { background: #fee2e2; color: #991b1b; }
+.form-group { margin-bottom: 1rem; }
+.form-group label { display: block; margin-bottom: 0.25rem; font-weight: 500; font-size: 0.875rem; }
+.form-group input { width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem; font-size: 0.875rem; }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.alert { padding: 0.75rem 1rem; border-radius: 0.375rem; margin-bottom: 1rem; font-size: 0.875rem; }
+.alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.alert-info { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+.hidden { display: none; }
+.tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid #e5e7eb; }
+.tab-btn { padding: 0.5rem 1rem; background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer; font-size: 0.875rem; color: #4b5563; white-space: nowrap; }
+.tab-btn.active { color: #2563eb; border-bottom-color: #2563eb; font-weight: 600; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.skeleton { background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 0.375rem; height: 1rem; margin-bottom: 0.5rem; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.empty-state { text-align: center; padding: 2rem; color: #6b7280; }
+.summary-item { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 0.375rem; padding: 1rem; min-width: 150px; display:inline-block; margin-right:0.5rem; margin-bottom:0.5rem; }
+.summary-item .value { font-size: 1.5rem; font-weight: 700; color: #111827; }
+.summary-item .label { font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem; }
+</style>
+</head>
+<body>
+<nav class="navbar">
+    <a href="/" class="brand">Sistem KRS</a>
+    <div class="spacer"></div>
+    {{if .User}}
+        <a href="/{{.User.role_path}}" class="{{if eq .User.active_page "dashboard" }}active{{end}}">Dashboard</a>
+        <form method="POST" action="/logout" style="display: inline;">
+            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Yakin ingin keluar?')">Keluar</button>
+        </form>
+        <span class="user">{{.User.username}} ({{.User.role}})</span>
+    {{else}}
+        <a href="/login">Masuk</a>
+    {{end}}
+</nav>
+
+<div class="container">
+    <h2>Dashboard Kaprodi</h2>
+    <p>Selamat datang, <strong>{{.User.username}}</strong> ({{.User.role}}). Pantau data KRS dan rekapitulasi akademik (readonly).</p>
+
+    <div id="alert"></div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab(event, 'mahasiswa')">Daftar Mahasiswa</button>
+        <button class="tab-btn" onclick="openTab(event, 'nilai')">Nilai & IPS</button>
+        <button class="tab-btn" onclick="openTab(event, 'rekap')">Rekap Akademik</button>
+    </div>
+
+    <!-- TAB: DAFTAR MAHASISWA -->
+    <div id="mahasiswa" class="tab-content active">
+        <div class="card">
+            <h2>Daftar Mahasiswa & Status KRS</h2>
+            <div class="form-row" style="margin-bottom:1rem;">
+                <div class="form-group">
+                    <label>Semester ID</label><input type="number" id="mhs-semester" placeholder="ID Semester">
+                </div>
+            </div>
+            <button class="btn btn-secondary" onclick="loadDaftarMahasiswa()">Muat Data</button>
+            <div id="mhs-loading" class="hidden"><div class="skeleton"></div></div>
+            <div id="mhs-empty" class="hidden empty-state"><p>Tidak ada data mahasiswa.</p></div>
+            <table id="mhs-table">
+                <thead>
+                    <tr><th>NIM</th><th>Nama</th><th>Angkatan</th><th>Dosen Wali</th><th>Status KRS</th><th>Total SKS</th><th>Diajukan</th><th>Disetujui</th></tr>
+                </thead>
+                <tbody id="mhs-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB: NILAI & IPS -->
+    <div id="nilai" class="tab-content">
+        <div class="card">
+            <h2>Riwayat Nilai & IPS Mahasiswa</h2>
+            <div class="form-row" style="margin-bottom:1rem;">
+                <div class="form-group">
+                    <label>NIM</label><input type="text" id="nil-nim" placeholder="NIM Mahasiswa">
+                </div>
+                <div class="form-group">
+                    <label>Semester ID</label><input type="number" id="nil-semester" placeholder="ID Semester">
+                </div>
+            </div>
+            <button class="btn btn-secondary" onclick="loadNilai()">Lihat Nilai</button>
+            <div id="nil-loading" class="hidden"><div class="skeleton"></div></div>
+            <div id="nil-empty" class="hidden empty-state"><p>Tidak ada data nilai.</p></div>
+            <div id="nilai-summary"></div>
+            <table id="nilai-table">
+                <thead>
+                    <tr><th>Mata Kuliah</th><th>Kode MK</th><th>SKS</th><th>Nilai</th><th>Semester</th></tr>
+                </thead>
+                <tbody id="nilai-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB: REKAP AKADEMIK (readonly) -->
+    <div id="rekap" class="tab-content">
+        <div class="card">
+            <h2>Rekapitulasi Akademik (Readonly)</h2>
+            <div class="form-row" style="margin-bottom:1rem;">
+                <div class="form-group">
+                    <label>Semester ID</label><input type="number" id="rek-semester" placeholder="ID Semester (kosongkan untuk semua)">
+                </div>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+                <button class="btn" onclick="loadRekap('kelas')">Rekap Kelas</button>
+                <button class="btn btn-secondary" onclick="loadRekap('permintaan')">Permintaan Perubahan</button>
+                <button class="btn btn-secondary" onclick="loadRekap('status-krs')">Status KRS</button>
+            </div>
+            <div id="rekap-content"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const API = '/api';
+
+function showAlert(msg, type) {
+    const el = document.getElementById('alert');
+    el.innerHTML = '<div class="alert alert-' + type + '">' + escapeHtml(msg) + '</div>';
+    setTimeout(() => el.innerHTML = '', 5000);
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function openTab(evt, tabName) {
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabName).classList.add('active');
+    evt.currentTarget.classList.add('active');
+}
+
+async function api(path, opts = {}) {
+    const res = await fetch(API + path, {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...opts.headers },
+        ...opts
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Terjadi kesalahan');
+    }
+    return res.json();
+}
+
+/* ---------- DAFTAR MAHASISWA ---------- */
+async function loadDaftarMahasiswa() {
+    const sem = document.getElementById('mhs-semester').value;
+    const q = sem ? '?semester_id=' + sem : '';
+    const el = document.getElementById('mhs-loading');
+    const empty = document.getElementById('mhs-empty');
+    const table = document.getElementById('mhs-table');
+    const body = document.getElementById('mhs-table-body');
+    el.classList.remove('hidden'); table.classList.add('hidden'); empty.classList.add('hidden');
+    try {
+        const data = await api('/rekap/status-krs' + q);
+        body.innerHTML = '';
+        if (!data || !data.baris || data.baris.length === 0) {
+            el.classList.add('hidden'); empty.classList.remove('hidden');
+            return;
+        }
+        data.baris.forEach(row => {
+            const tr = document.createElement('tr');
+            row.forEach((cell, i) => {
+                const td = document.createElement('td');
+                td.textContent = cell == null ? '' : String(cell);
+                tr.appendChild(td);
+            });
+            body.appendChild(tr);
+        });
+        el.classList.add('hidden'); table.classList.remove('hidden');
+    } catch (e) {
+        el.classList.add('hidden'); showAlert(e.message, 'error');
+    }
+}
+
+/* ---------- NILAI ---------- */
+async function loadNilai() {
+    const nim = document.getElementById('nil-nim').value.trim();
+    const sem = document.getElementById('nil-semester').value;
+    if (!nim) { showAlert('NIM wajib diisi', 'error'); return; }
+    const el = document.getElementById('nil-loading');
+    const empty = document.getElementById('nil-empty');
+    const table = document.getElementById('nilai-table');
+    const body = document.getElementById('nilai-table-body');
+    const summary = document.getElementById('nilai-summary');
+    el.classList.remove('hidden'); table.classList.add('hidden'); empty.classList.add('hidden'); summary.innerHTML = '';
+    try {
+        const transkrip = await api('/nilai/transkrip/' + nim);
+        body.innerHTML = '';
+        if (!transkrip || transkrip.length === 0) {
+            el.classList.add('hidden'); empty.classList.remove('hidden');
+            return;
+        }
+        transkrip.forEach(n => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = '<td>' + escapeHtml(n.nama_mk || '-') + '</td>' +
+                '<td>' + escapeHtml(n.kode_mk || '-') + '</td>' +
+                '<td>' + (n.sks || '-') + '</td>' +
+                '<td>' + escapeHtml(n.nilai_huruf || '-') + '</td>' +
+                '<td>' + (n.tahun_semester || n.semester_id || '-') + '</td>';
+            body.appendChild(tr);
+        });
+        el.classList.add('hidden'); table.classList.remove('hidden');
+
+        if (sem) {
+            try {
+                const ips = await api('/nilai/ips/' + nim + '/' + sem);
+                summary.innerHTML = '<div class="summary-item"><div class="value">' + (ips.ips || '-') + '</div><div class="label">IPS Semester ' + sem + '</div></div>';
+            } catch (e) {}
+        }
+    } catch (e) {
+        el.classList.add('hidden'); showAlert(e.message, 'error');
+    }
+}
+
+/* ---------- REKAP ---------- */
+async function loadRekap(jenis) {
+    const sem = document.getElementById('rek-semester').value;
+    const q = sem ? '?semester_id=' + sem : '';
+    const content = document.getElementById('rekap-content');
+    content.innerHTML = '<div class="empty-state">Memuat...</div>';
+    try {
+        let data;
+        if (jenis === 'kelas') data = await api('/rekap/kelas' + q);
+        else if (jenis === 'permintaan') data = await api('/rekap/permintaan' + q);
+        else data = await api('/rekap/status-krs' + q);
+        renderRekapTable(jenis, data);
+    } catch (e) {
+        content.innerHTML = '<div class="empty-state error">Gagal memuat: ' + escapeHtml(e.message) + '</div>';
+        showAlert(e.message, 'error');
+    }
+}
+
+function renderRekapTable(jenis, t) {
+    const content = document.getElementById('rekap-content');
+    if (!t || !t.kolom || !t.baris) {
+        content.innerHTML = '<div class="empty-state">Tidak ada data.</div>';
+        return;
+    }
+    let html = '<div class="card"><h3>' + escapeHtml(t.judul || 'Rekap') + '</h3>';
+    html += '<table><thead><tr>';
+    t.kolom.forEach(k => html += '<th>' + escapeHtml(k) + '</th>');
+    html += '</tr></thead><tbody>';
+    t.baris.forEach(row => {
+        html += '<tr>';
+        row.forEach(cell => {
+            html += '<td>' + (cell == null ? '' : escapeHtml(String(cell))) + '</td>';
+        });
+        html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+    content.innerHTML = html;
+}
+
+window.addEventListener('DOMContentLoaded', () => {});
+</script>
+</body>
+</html>
+{{end}}

@@ -77,6 +77,13 @@ func (s *Service) UbahSemester(ctx context.Context, id int, req SemesterRequest)
 	return s.repo.GetSemester(ctx, id)
 }
 
+func (s *Service) HapusSemester(ctx context.Context, id int) error {
+	if _, err := s.repo.GetSemester(ctx, id); err != nil {
+		return err
+	}
+	return s.repo.HapusSemester(ctx, id)
+}
+
 // AmbilSemesterAktif dipakai halaman mahasiswa untuk mengetahui semester berjalan.
 func (s *Service) AmbilSemesterAktif(ctx context.Context) (*Semester, *PeriodeKRS, error) {
 	sem, err := s.repo.GetActiveSemester(ctx)

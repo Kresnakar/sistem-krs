@@ -10,6 +10,7 @@ type NilaiMahasiswa struct {
 	NilaiHuruf string  `json:"nilai_huruf"`
 	Bobot      float64 `json:"bobot"`
 	SKS        int     `json:"sks"`
+	Lulus      bool    `json:"lulus"`
 }
 
 // TranskripEntry merepresentasikan hasil terbaik per MK untuk seorang mahasiswa.

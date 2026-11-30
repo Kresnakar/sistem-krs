@@ -17,6 +17,7 @@ func NewHandler(svc *Service) *Handler {
 }
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/kelas", h.GetAll)
 	mux.HandleFunc("GET /api/kelas/semester/{semester_id}", h.GetBySemester)
 	mux.HandleFunc("POST /api/kelas", h.Create)
 	mux.HandleFunc("PUT /api/kelas/{kelas_id}", h.Update)
@@ -38,6 +39,15 @@ func (h *Handler) GetBySemester(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data, err := h.svc.AmbilKelasBySemester(r.Context(), semID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, data)
+}
+
+func (h *Handler) GetAll(w http.ResponseWriter, r *http.Request) {
+	data, err := h.svc.ListAllKelas(r.Context())
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return

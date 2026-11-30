@@ -21,6 +21,7 @@ func (h *PeriodeHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/krs/admin/semester", h.ListSemester)
 	mux.HandleFunc("POST /api/krs/admin/semester", h.CreateSemester)
 	mux.HandleFunc("PUT /api/krs/admin/semester/{id}", h.UpdateSemester)
+	mux.HandleFunc("DELETE /api/krs/admin/semester/{id}", h.HapusSemester)
 
 	mux.HandleFunc("GET /api/krs/admin/periode", h.ListPeriode)
 	mux.HandleFunc("POST /api/krs/admin/periode", h.CreatePeriode)
@@ -82,6 +83,23 @@ func (h *PeriodeHandler) UpdateSemester(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, data)
 }
 
+func (h *PeriodeHandler) HapusSemester(w http.ResponseWriter, r *http.Request) {
+	id, err := parsePathID(r, "id")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "id semester tidak valid")
+		return
+	}
+	if err := h.service.HapusSemester(r.Context(), id); err != nil {
+		if errors.Is(err, ErrSemesterNotFound) {
+			writeError(w, http.StatusNotFound, err.Error())
+			return
+		}
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+}
+
 func (h *PeriodeHandler) ListPeriode(w http.ResponseWriter, r *http.Request) {
 	data, err := h.service.DaftarPeriode(r.Context())
 	if err != nil {
@@ -139,9 +157,8 @@ func (h *PeriodeHandler) BukaPeriode(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req BukaPeriodeRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "format JSON tidak valid")
-		return
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
 	}
 
 	data, err := h.service.BukaPeriode(r.Context(), id, req)
@@ -164,9 +181,8 @@ func (h *PeriodeHandler) TutupPeriode(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req TutupPeriodeRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "format JSON tidak valid")
-		return
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
 	}
 
 	data, err := h.service.TutupPeriode(r.Context(), id, req)

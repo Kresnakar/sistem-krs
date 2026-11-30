@@ -50,6 +50,10 @@ func (s *Service) AmbilKelasBySemester(ctx context.Context, semesterID int) ([]*
 	return s.repo.GetBySemester(ctx, semesterID)
 }
 
+func (s *Service) ListAllKelas(ctx context.Context) ([]*KelasParalel, error) {
+	return s.repo.GetAll(ctx)
+}
+
 func (s *Service) PerbaruiDataKelas(ctx context.Context, kelasID int, updateData *KelasParalel) error {
 	// Validasi Jadwal (sama seperti Create)
 	for i, j := range updateData.Jadwal {

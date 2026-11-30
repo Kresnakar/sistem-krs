@@ -17,8 +17,9 @@ func NewHandler(svc *Service, repo *Repository) *Handler {
 }
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/prasyarat/{kode_mk}", h.GetPohon)
-	mux.HandleFunc("POST /api/prasyarat", h.TambahNode)
+	mux.HandleFunc("GET /api/prasyarat", h.ListAll)
+	mux.HandleFunc("GET /api/prasyarat/{kode_mk}", h.GetByKodeMK)
+	mux.HandleFunc("POST /api/prasyarat", h.TambahPrasyarat)
 	mux.HandleFunc("DELETE /api/prasyarat/{kode_mk}", h.HapusByKodeMK)
 	mux.HandleFunc("GET /api/prasyarat/evaluasi/{nim}/{kode_mk}", h.Evaluasi)
 }
@@ -29,28 +30,37 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 	_ = json.NewEncoder(w).Encode(payload)
 }
 
-func (h *Handler) GetPohon(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ListAll(w http.ResponseWriter, r *http.Request) {
+	nodes, err := h.repo.GetAllPrasyarat(r.Context())
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, nodes)
+}
+
+func (h *Handler) GetByKodeMK(w http.ResponseWriter, r *http.Request) {
 	kodeMK := strings.TrimSpace(r.PathValue("kode_mk"))
-	pohon, err := h.svc.BangunPohon(r.Context(), kodeMK)
+	pohon, err := h.repo.GetPrasyaratByKodeMK(r.Context(), kodeMK)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"kode_mk": kodeMK,
-		"pohon":   pohon,
+		"prasyarat": pohon,
 	})
 }
 
-func (h *Handler) TambahNode(w http.ResponseWriter, r *http.Request) {
-	var req PrasyaratNode
+func (h *Handler) TambahPrasyarat(w http.ResponseWriter, r *http.Request) {
+	var req Prasaratan
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format JSON tidak valid"})
 		return
 	}
 
-	hasil, err := h.svc.TambahNode(r.Context(), req)
-	if errors.Is(err, ErrSiklusTerdeteksi) {
+	hasil, err := h.svc.TambahPrasyarat(r.Context(), req)
+	if errors.Is(err, ErrPrasyaratDuplikat) {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 		return
 	}

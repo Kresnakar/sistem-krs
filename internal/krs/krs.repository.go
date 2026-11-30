@@ -14,8 +14,6 @@ type Repository struct {
 
 type PrasyaratNode struct {
 	ID           int
-	ParentID     *int
-	Tipe         string
 	KodeMKSyarat string
 	NilaiMinimal string
 }
@@ -365,8 +363,7 @@ func (r *Repository) GetPrasyaratNodes(
 ) ([]PrasyaratNode, error) {
 
 	query := `
-		SELECT id, parent_id, tipe,
-		       kode_mk_syarat, nilai_minimal
+		SELECT id, kode_mk_syarat, nilai_minimal
 		FROM prasyarat_node
 		WHERE kode_mk = ?
 		ORDER BY id ASC
@@ -382,24 +379,16 @@ func (r *Repository) GetPrasyaratNodes(
 
 	for rows.Next() {
 		var node PrasyaratNode
-		var parentID sql.NullInt64
 		var kodeSyarat sql.NullString
 		var nilaiMinimal sql.NullString
 
 		err := rows.Scan(
 			&node.ID,
-			&parentID,
-			&node.Tipe,
 			&kodeSyarat,
 			&nilaiMinimal,
 		)
 		if err != nil {
 			return nil, err
-		}
-
-		if parentID.Valid {
-			id := int(parentID.Int64)
-			node.ParentID = &id
 		}
 
 		if kodeSyarat.Valid {

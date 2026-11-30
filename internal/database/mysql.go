@@ -31,14 +31,16 @@ func Connect(ctx context.Context) (*sql.DB, error) {
 	db, err := sql.Open("mysql", cfg.FormatDSN())
 	if err != nil {
 		return nil, fmt.Errorf(
-			"gagal membuka koneksi database: %w", err,
+			"gagal membuka koneksi database: %w",
+			err,
 		)
 	}
 
 	if err := db.PingContext(ctx); err != nil {
 		db.Close()
 		return nil, fmt.Errorf(
-			"gagal menghubungi MySQL: %w", err,
+			"gagal menghubungi MySQL: %w",
+			err,
 		)
 	}
 
