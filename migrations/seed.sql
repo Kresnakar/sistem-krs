@@ -239,6 +239,7 @@ INSERT INTO krs (id, nim, semester_id, status, dosen_wali_id, ips_acuan, batas_s
 (58, '240004', 6, 'Diajukan', 2, 3.50, 24, 3, '2027-01-15 09:30:00', NULL, NULL),
 (59, '240005', 6, 'Diajukan', 2, 3.50, 24, 3, '2027-01-15 09:40:00', NULL, NULL),
 (60, '240006', 6, 'Diajukan', 2, 3.50, 24, 3, '2027-01-15 09:50:00', NULL, NULL)
+
 ON DUPLICATE KEY UPDATE
     nim = VALUES(nim),
     semester_id = VALUES(semester_id),
