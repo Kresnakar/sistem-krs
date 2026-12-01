@@ -261,6 +261,7 @@ func main() {
 
 	krsAdminMux := http.NewServeMux()
 	krs.NewPeriodeHandler(krsService).RegisterRoutes(krsAdminMux)
+	daftartungguHandler.RegisterAdminRoutes(krsAdminMux)
 	rootMux.Handle("/api/krs/admin/", auth.RequireAuth(store)(auth.RequireRole(store, "Admin Prodi")(krsAdminMux)))
 
 	krsDosenMux := http.NewServeMux()

@@ -86,6 +86,7 @@ tr:hover { background: #f9fafb; }
     <div class="tabs">
         <button class="tab-btn active" onclick="openTab(event, 'matakuliah')">Mata Kuliah</button>
         <button class="tab-btn" onclick="openTab(event, 'kelas')">Kelas</button>
+        <button class="tab-btn" onclick="openTab(event, 'antrean')">Daftar Tunggu</button>
         <button class="tab-btn" onclick="openTab(event, 'kesetaraan')">Kesetaraan MK</button>
         <button class="tab-btn" onclick="openTab(event, 'prasyarat')">Prasyarat</button>
         <button class="tab-btn" onclick="openTab(event, 'semester')">Semester</button>
@@ -167,9 +168,38 @@ tr:hover { background: #f9fafb; }
             <input type="hidden" id="kls-edit-id">
             <table>
                 <thead>
-                    <tr><th>ID</th><th>Kode MK</th><th>Nama MK</th><th>Paralel</th><th>Dosen</th><th>Kuota/Terisi</th><th>Status</th><th>Aksi</th></tr>
+                    <tr><th>ID</th><th>Kode MK</th><th>Nama MK</th><th>Paralel</th><th>Dosen</th><th>Jadwal</th><th>Kuota/Terisi</th><th>Status</th><th>Aksi</th></tr>
                 </thead>
                 <tbody id="kelas-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- DAFTAR TUNGGU -->
+    <div id="antrean" class="tab-content">
+        <div class="card">
+            <h2>Daftar Tunggu per Kelas</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Semester</label>
+                    <select id="antrean-semester" onchange="loadAntreanKelasOptions()">
+                        <option value="">Pilih Semester</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Kelas</label>
+                    <select id="antrean-kelas" onchange="loadAntrean()">
+                        <option value="">Pilih Kelas</option>
+                    </select>
+                </div>
+            </div>
+            <div id="antrean-loading" class="hidden"><div class="skeleton"></div></div>
+            <div id="antrean-empty" class="hidden empty-state"><p>Tidak ada antrean pada kelas ini.</p></div>
+            <table id="antrean-table" class="hidden">
+                <thead>
+                    <tr><th>NIM</th><th>Nomor</th><th>Posisi</th><th>Status</th><th>Waktu Daftar</th><th>Batas Konfirmasi</th><th>Alasan Dilewati</th></tr>
+                </thead>
+                <tbody id="antrean-table-body"></tbody>
             </table>
         </div>
     </div>
@@ -344,6 +374,15 @@ function openTab(evt, tabName) {
     evt.currentTarget.classList.add('active');
     if (tabName === 'matakuliah') loadMK();
     if (tabName === 'kelas') loadKelas();
+    if (tabName === 'antrean') {
+        const selSem = document.getElementById('antrean-semester');
+        if (!selSem.value && selSem.options.length > 1) {
+            selSem.selectedIndex = 1;
+            const aktif = Array.from(selSem.options).find(o => o.textContent.includes('(Aktif)'));
+            if (aktif) selSem.value = aktif.value;
+        }
+        loadAntreanKelasOptions();
+    }
     if (tabName === 'kesetaraan') loadKesetaraan();
     if (tabName === 'prasyarat') loadPrasyarat();
     if (tabName === 'semester') loadSemester();
@@ -453,7 +492,7 @@ async function hapusMK(kode) {
 async function loadKelas() {
     const sem = document.getElementById('kls-semester').value;
     const body = document.getElementById('kelas-table-body');
-    body.innerHTML = '<tr><td colspan="8" class="empty-state">Memuat...</td></tr>';
+    body.innerHTML = '<tr><td colspan="9" class="empty-state">Memuat...</td></tr>';
     try {
         let list;
         if (sem) {
@@ -463,19 +502,23 @@ async function loadKelas() {
         }
         body.innerHTML = '';
         if (!list || list.length === 0) {
-            body.innerHTML = '<tr><td colspan="8" class="empty-state">Tidak ada data kelas.</td></tr>';
+            body.innerHTML = '<tr><td colspan="9" class="empty-state">Tidak ada data kelas.</td></tr>';
             return;
         }
         list.forEach(k => {
             const tr = document.createElement('tr');
             const badgeClass = 'badge-' + (k.status || 'dibuka').toLowerCase();
             const sisa = (k.kuota || 0) - (k.terisi || 0);
+            const jadwal = (k.jadwal || []).map(j =>
+                j.hari + ' ' + j.jam_mulai + '-' + j.jam_selesai + (j.ruang ? ' (' + j.ruang + ')' : '')
+            ).join(', ') || '-';
             tr.innerHTML = `
                 <td>${k.id}</td>
                 <td>${escapeHtml(k.kode_mk)}</td>
                 <td>${escapeHtml(k.nama_mk || '-')}</td>
                 <td>${escapeHtml(k.kode_paralel)}</td>
                 <td>${escapeHtml(k.dosen_pengampu || '-')}</td>
+                <td>${escapeHtml(jadwal)}</td>
                 <td>${k.kuota} / ${k.terisi} (sisa ${sisa})</td>
                 <td><span class="badge ${badgeClass}">${k.status}</span></td>
                 <td>
@@ -486,7 +529,7 @@ async function loadKelas() {
             body.appendChild(tr);
         });
     } catch (e) {
-        body.innerHTML = '<tr><td colspan="8" class="empty-state error">Gagal memuat: ' + escapeHtml(e.message) + '</td></tr>';
+        body.innerHTML = '<tr><td colspan="9" class="empty-state error">Gagal memuat: ' + escapeHtml(e.message) + '</td></tr>';
         showAlert(e.message, 'error');
     }
 }
@@ -801,6 +844,64 @@ async function togglePeriode(id, aksi, jenis) {
     } catch (e) { showAlert(e.message, 'error'); }
 }
 
+/* ---------- DAFTAR TUNGGU ---------- */
+async function loadAntreanKelasOptions() {
+    const sem = document.getElementById('antrean-semester').value;
+    const sel = document.getElementById('antrean-kelas');
+    sel.innerHTML = '<option value="">Pilih Kelas</option>';
+    if (!sem) { loadAntrean(); return; }
+    try {
+        const list = await api('/kelas/semester/' + sem);
+        (list || []).forEach(k => {
+            const opt = document.createElement('option');
+            opt.value = k.id;
+            opt.textContent = k.kode_mk + ' ' + k.kode_paralel + ' - ' + (k.nama_mk || '');
+            sel.appendChild(opt);
+        });
+        if (!sel.value && sel.options.length > 1) sel.selectedIndex = 1;
+        loadAntrean();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+async function loadAntrean() {
+    const kelasID = document.getElementById('antrean-kelas').value;
+    const loading = document.getElementById('antrean-loading');
+    const empty = document.getElementById('antrean-empty');
+    const table = document.getElementById('antrean-table');
+    const body = document.getElementById('antrean-table-body');
+    table.classList.add('hidden'); empty.classList.add('hidden');
+    if (!kelasID) { loading.classList.add('hidden'); return; }
+    loading.classList.remove('hidden');
+    try {
+        const list = await api('/krs/admin/daftar-tunggu/' + kelasID);
+        body.innerHTML = '';
+        if (!list || list.length === 0) {
+            empty.classList.remove('hidden');
+            return;
+        }
+        list.forEach(a => {
+            const tr = document.createElement('tr');
+            const badgeClass = 'badge-' + (a.status || 'menunggu').toLowerCase().replace(' ', '-');
+            const posisi = (a.status === 'Menunggu' || a.status === 'Dilewati') ? (a.posisi_antrean || '-') : '-';
+            tr.innerHTML = `
+                <td>${escapeHtml(a.nim)}</td>
+                <td>${a.nomor_antrean || '-'}</td>
+                <td>${posisi}</td>
+                <td><span class="badge ${badgeClass}">${a.status || '-'}</span></td>
+                <td>${a.waktu_daftar ? new Date(a.waktu_daftar).toLocaleString('id-ID') : '-'}</td>
+                <td>${a.batas_konfirmasi ? new Date(a.batas_konfirmasi).toLocaleString('id-ID') : '-'}</td>
+                <td>${escapeHtml(a.alasan_dilewati || '-')}</td>
+            `;
+            body.appendChild(tr);
+        });
+        table.classList.remove('hidden');
+    } catch (e) {
+        showAlert(e.message, 'error');
+    } finally {
+        loading.classList.add('hidden');
+    }
+}
+
 /* ---------- REKAP ---------- */
 async function loadRekapSemesterOptions() {
     try {
@@ -808,6 +909,7 @@ async function loadRekapSemesterOptions() {
         const selRekap = document.getElementById('rek-semester');
         const selKelas = document.getElementById('kls-semester');
         const selPeriode = document.getElementById('per-semester');
+        const selAntrean = document.getElementById('antrean-semester');
         if (!list || list.length === 0) return;
         list.forEach(s => {
             const label = s.tahun_akademik + ' ' + s.jenis + (s.status_aktif ? ' (Aktif)' : '');
@@ -826,6 +928,13 @@ async function loadRekapSemesterOptions() {
             optPeriode.value = s.id;
             optPeriode.textContent = label;
             selPeriode.appendChild(optPeriode);
+
+            if (selAntrean) {
+                const optAntrean = document.createElement('option');
+                optAntrean.value = s.id;
+                optAntrean.textContent = label;
+                selAntrean.appendChild(optAntrean);
+            }
         });
     } catch (e) {
         // silently ignore; dropdowns stay with placeholder only

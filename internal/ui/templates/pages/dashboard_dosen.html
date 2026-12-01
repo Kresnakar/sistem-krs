@@ -236,9 +236,9 @@ function renderDetail(data) {
     if (krs.catatan_penolakan) html += '<div class="detail-row"><span class="detail-label">Catatan Penolakan</span><span>' + escapeHtml(krs.catatan_penolakan) + '</span></div>';
 
     html += '<h4 style="margin-top:1rem">Detail Kelas</h4>';
-    html += '<table><thead><tr><th>Mata Kuliah</th><th>Kelas</th><th>SKS</th><th>Status</th><th>Persetujuan</th></tr></thead><tbody>';
+    html += '<table><thead><tr><th>Mata Kuliah</th><th>Kelas</th><th>SKS</th><th>Jadwal</th><th>Status</th><th>Persetujuan</th></tr></thead><tbody>';
     if (!detail || detail.length === 0) {
-        html += '<tr><td colspan="5" class="empty-state">Tidak ada detail kelas.</td></tr>';
+        html += '<tr><td colspan="6" class="empty-state">Tidak ada detail kelas.</td></tr>';
     } else {
         detail.forEach(d => {
             const badgeClass = 'badge-' + (d.status_persetujuan || d.status).toLowerCase().replace(' ', '-');
@@ -246,6 +246,7 @@ function renderDetail(data) {
             html += '<td>' + escapeHtml(d.nama_mk || '-') + '</td>';
             html += '<td>' + escapeHtml(d.kode_paralel || '-') + '</td>';
             html += '<td>' + (d.sks || '-') + '</td>';
+            html += '<td>' + escapeHtml(d.jadwal_str || '-') + '</td>';
             html += '<td><span class="badge">' + escapeHtml(d.status) + '</span></td>';
             html += '<td><span class="badge ' + badgeClass + '">' + escapeHtml(d.status_persetujuan || '-') + '</span></td>';
             html += '</tr>';

@@ -185,7 +185,16 @@ func (r *Repository) GetDetailLengkap(ctx context.Context, krsID int) ([]KRSDeta
 	query := `
 		SELECT kd.id, kd.krs_id, kd.kelas_id,
 		       mk.kode_mk, mk.nama, mk.sks, k.kode_paralel,
-		       kd.status, kd.jenis_perubahan, kd.status_persetujuan
+		       kd.status, kd.jenis_perubahan, kd.status_persetujuan,
+		       COALESCE((
+		           SELECT GROUP_CONCAT(
+		               CONCAT(j.hari, ' ', TIME_FORMAT(j.jam_mulai, '%H:%i'), '-',
+		                      TIME_FORMAT(j.jam_selesai, '%H:%i'),
+		                      IFNULL(CONCAT(' (', j.ruang, ')'), ''))
+		               ORDER BY j.hari, j.jam_mulai SEPARATOR ', '
+		           )
+		           FROM jadwal_kelas j WHERE j.kelas_id = k.id
+		       ), '')
 		FROM krs_detail kd
 		JOIN kelas k ON k.id = kd.kelas_id
 		JOIN mata_kuliah mk ON mk.kode_mk = k.kode_mk
@@ -205,6 +214,7 @@ func (r *Repository) GetDetailLengkap(ctx context.Context, krsID int) ([]KRSDeta
 			&d.ID, &d.KRSID, &d.KelasID,
 			&d.KodeMK, &d.NamaMK, &d.SKS, &d.KodeParalel,
 			&d.Status, &d.JenisPerubahan, &d.StatusPersetujuan,
+			&d.JadwalStr,
 		); err != nil {
 			return nil, err
 		}

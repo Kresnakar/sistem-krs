@@ -22,9 +22,9 @@ type Repository struct {
 	skema     skemaInfo
 }
 
-// skemaInfo mencatat kolom opsional milik modul Daftar Tunggu (Sholeh).
-// Kolom ini dipakai kode daftar tunggu, tetapi belum ada di migrations/001.
-// Dengan deteksi ini rekap tetap jalan di kedua kondisi skema.
+// skemaInfo mencatat kolom opsional milik modul Daftar Tunggu yang mungkin
+// belum ada pada database lama. Dengan deteksi ini rekap tetap jalan di
+// kedua kondisi skema.
 type skemaInfo struct {
 	alasanDilewati       bool
 	batasKonfirmasi      bool

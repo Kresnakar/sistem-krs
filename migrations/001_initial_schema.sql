@@ -32,7 +32,8 @@ CREATE TABLE `daftar_tunggu` (
   `nim` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `kelas_id` int NOT NULL,
   `nomor_antrean` int NOT NULL,
-  `status` enum('Menunggu','Ditawarkan','Diterima','Dibatalkan','Kedaluwarsa') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Menunggu',
+  `status` enum('Menunggu','MenungguKonfirmasi','Dilewati','Diterima','Ditolak','Kedaluwarsa','Keluar','Dibatalkan') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Menunggu',
+  `alasan_dilewati` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `waktu_daftar` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `batas_konfirmasi` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -62,7 +63,7 @@ CREATE TABLE `jadwal_kelas` (
   `jam_mulai` time NOT NULL,
   `jam_selesai` time NOT NULL,
   `ruang` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
 
@@ -79,7 +80,7 @@ CREATE TABLE `kelas` (
   `kuota` int NOT NULL DEFAULT '0',
   `terisi` int NOT NULL DEFAULT '0',
   `status` enum('Dibuka','Ditutup','Dibatalkan') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Dibuka'
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
 
@@ -111,7 +112,7 @@ CREATE TABLE `krs` (
   `diajukan_pada` datetime DEFAULT NULL,
   `disetujui_pada` datetime DEFAULT NULL,
   `catatan_penolakan` text COLLATE utf8mb4_unicode_ci
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
 
@@ -174,7 +175,7 @@ CREATE TABLE `mata_kuliah` (
   `sks` int NOT NULL,
   `kurikulum` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `aktif` tinyint(1) NOT NULL DEFAULT '1'
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
 
@@ -208,7 +209,7 @@ CREATE TABLE `periode_krs` (
   `mulai_perubahan` datetime NOT NULL,
   `selesai_perubahan` datetime NOT NULL,
   `tanggal_mulai_kuliah` date NOT NULL
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
 
@@ -237,7 +238,8 @@ CREATE TABLE `permintaan_perubahan` (
 CREATE TABLE `permintaan_perubahan_detail` (
   `id` int NOT NULL,
   `permintaan_id` int NOT NULL,
-  `kelas_id` int NOT NULL
+  `kelas_id` int NOT NULL,
+  `daftar_tunggu_id` int DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------

@@ -28,6 +28,7 @@ type KRSDetailLengkap struct {
 	Status            string `json:"status"`
 	JenisPerubahan    string `json:"jenis_perubahan"`
 	StatusPersetujuan string `json:"status_persetujuan"`
+	JadwalStr         string `json:"jadwal_str"`
 }
 
 // KRSLengkap adalah KRS beserta detail kelas yang sudah diperkaya.

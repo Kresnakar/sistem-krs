@@ -144,7 +144,9 @@ func (r *Repository) ListByNIM(
 ) ([]DaftarTunggu, error) {
 
 	query := queryDaftarTunggu + `
-		WHERE dt.nim = ?
+		JOIN kelas k ON k.id = dt.kelas_id
+		JOIN semester s ON s.id = k.semester_id
+		WHERE dt.nim = ? AND s.status_aktif = 1
 		ORDER BY dt.waktu_daftar DESC, dt.id DESC
 	`
 
@@ -1596,6 +1598,7 @@ func (r *Repository) ListKelasPerluDiproses(
 		SELECT DISTINCT dt.kelas_id
 		FROM daftar_tunggu dt
 		JOIN kelas k ON k.id = dt.kelas_id
+		JOIN semester s ON s.id = k.semester_id
 		JOIN periode_krs p ON p.semester_id = k.semester_id
 		WHERE (
 			dt.status = 'MenungguKonfirmasi'
@@ -1609,6 +1612,13 @@ func (r *Repository) ListKelasPerluDiproses(
 				'Dilewati',
 				'MenungguKonfirmasi'
 			)
+		)
+		OR (
+			dt.status IN ('Menunggu', 'Dilewati')
+			AND k.status = 'Dibuka'
+			AND k.kuota > k.terisi
+			AND s.status_aktif = 1
+			AND NOW() BETWEEN p.mulai_krs AND p.selesai_perubahan
 		)
 	`)
 

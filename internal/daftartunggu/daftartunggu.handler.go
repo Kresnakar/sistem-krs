@@ -49,6 +49,34 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	)
 }
 
+// RegisterAdminRoutes mendaftarkan endpoint monitoring antrean untuk admin.
+func (h *Handler) RegisterAdminRoutes(mux *http.ServeMux) {
+	mux.HandleFunc(
+		"GET /api/krs/admin/daftar-tunggu/{kelas_id}",
+		h.DaftarKelas,
+	)
+}
+
+// DaftarKelas menampilkan seluruh antrean pada satu kelas.
+func (h *Handler) DaftarKelas(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	kelasID, err := strconv.Atoi(r.PathValue("kelas_id"))
+	if err != nil || kelasID <= 0 {
+		writeError(w, http.StatusBadRequest, "ID kelas tidak valid")
+		return
+	}
+
+	data, err := h.service.DaftarKelas(r.Context(), kelasID)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, data)
+}
+
 // nimMahasiswa mengambil NIM dari session login.
 func (h *Handler) nimMahasiswa(
 	r *http.Request,

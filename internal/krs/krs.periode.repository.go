@@ -274,7 +274,16 @@ func (r *Repository) GetSemesterIDByKRS(ctx context.Context, krsID int) (int, er
 func (r *Repository) ListKelasBySemester(ctx context.Context, semesterID int) ([]KelasInfo, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT k.id, k.kode_mk, mk.nama, k.semester_id, k.kode_paralel,
-		       COALESCE(k.dosen_pengampu, ''), k.kuota, k.terisi, k.status
+		       COALESCE(k.dosen_pengampu, ''), k.kuota, k.terisi, k.status,
+		       COALESCE((
+		           SELECT GROUP_CONCAT(
+		               CONCAT(j.hari, ' ', TIME_FORMAT(j.jam_mulai, '%H:%i'), '-',
+		                      TIME_FORMAT(j.jam_selesai, '%H:%i'),
+		                      IFNULL(CONCAT(' (', j.ruang, ')'), ''))
+		               ORDER BY j.hari, j.jam_mulai SEPARATOR ', '
+		           )
+		           FROM jadwal_kelas j WHERE j.kelas_id = k.id
+		       ), '')
 		FROM kelas k
 		JOIN mata_kuliah mk ON mk.kode_mk = k.kode_mk
 		WHERE k.semester_id = ? AND k.status <> 'Dibatalkan'
@@ -290,6 +299,7 @@ func (r *Repository) ListKelasBySemester(ctx context.Context, semesterID int) ([
 		if err := rows.Scan(
 			&k.ID, &k.KodeMK, &k.NamaMK, &k.SemesterID, &k.KodeParalel,
 			&k.DosenPengampu, &k.Kuota, &k.Terisi, &k.Status,
+			&k.JadwalStr,
 		); err != nil {
 			return nil, err
 		}

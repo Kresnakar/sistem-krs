@@ -115,7 +115,7 @@ tr:hover { background: #f9fafb; }
 
     <div class="tabs">
         <button class="tab-btn active" onclick="openTab(event, 'krs')">KRS</button>
-        <button class="tab-btn" onclick="openTab(event, 'daftar-tunggu')">Daftar Tunggu</button>
+        <button class="tab-btn" onclick="openTab(event, 'daftar-tunggu')">Daftar Tunggu <span id="antrean-badge" class="badge hidden"></span></button>
         <button class="tab-btn" onclick="openTab(event, 'perubahan')">Perubahan KRS</button>
         <button class="tab-btn" onclick="openTab(event, 'nilai')">Nilai & IPS</button>
     </div>
@@ -437,7 +437,7 @@ function renderKRS(krs) {
             <td>${escapeHtml(d.nama_mk || '-')}</td>
             <td>${escapeHtml(d.kode_paralel || '-')}</td>
             <td>${d.sks || '-'}</td>
-            <td>-</td>
+            <td>${escapeHtml(d.jadwal_str || '-')}</td>
             <td><span class="badge ${badgeClass}">${d.status_persetujuan || d.status}</span></td>
             <td>${hapusBtn}</td>
         `;
@@ -478,6 +478,15 @@ async function ajukanKRS() {
     try {
         await api('/krs/mahasiswa/' + currentKrsId + '/ajukan', { method: 'POST' });
         showAlert('KRS berhasil diajukan', 'success');
+        loadKRS();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+async function hapusKelasDariKRS(krsId, kelasId) {
+    if (!confirm('Hapus kelas ini dari KRS?')) return;
+    try {
+        await api('/krs/mahasiswa/' + krsId + '/kelas/' + kelasId, { method: 'DELETE' });
+        showAlert('Kelas dihapus dari KRS', 'success');
         loadKRS();
     } catch (e) { showAlert(e.message, 'error'); }
 }
@@ -558,7 +567,7 @@ async function loadDaftarTunggu() {
     el.classList.remove('hidden'); table.classList.add('hidden'); empty.classList.add('hidden');
     try {
         const data = await api('/krs/mahasiswa/daftar-tunggu');
-        const kelasList = await api('/krs/mahasiswa/kelas/' + currentSemesterId).catch(() => []);
+        const kelasList = await api('/krs/mahasiswa/kelas/' + (latestSemesterId || currentSemesterId)).catch(() => []);
         const kelasMap = {};
         (kelasList || []).forEach(k => { kelasMap[k.id] = k; });
         body.innerHTML = '';
@@ -570,13 +579,20 @@ async function loadDaftarTunggu() {
             const tr = document.createElement('tr');
             const badgeClass = 'badge-' + (a.status || 'menunggu').toLowerCase().replace(' ', '-');
             const kelas = kelasMap[a.kelas_id] || {};
+            let aksi = '';
+            if (a.status === 'MenungguKonfirmasi') {
+                aksi = '<button class="btn btn-success btn-sm" onclick="konfirmasiTawaran(' + a.id + ', \'terima\')">Terima</button> '
+                     + '<button class="btn btn-danger btn-sm" onclick="konfirmasiTawaran(' + a.id + ', \'tolak\')">Tolak</button>';
+            } else if (a.status === 'Menunggu' || a.status === 'Dilewati') {
+                aksi = '<button class="btn btn-secondary btn-sm" onclick="keluarAntrean(' + a.id + ')">Keluar</button>';
+            }
             tr.innerHTML = `
                 <td>${escapeHtml(kelas.nama_mk || '-')}</td>
                 <td>${escapeHtml(kelas.kode_paralel || '-')}</td>
                 <td>${a.nomor_antrean || '-'}</td>
                 <td><span class="badge ${badgeClass}">${a.status || '-'}</span></td>
                 <td>${formatDate(a.batas_konfirmasi)}</td>
-                <td></td>
+                <td>${aksi}</td>
             `;
             body.appendChild(tr);
         });
@@ -584,6 +600,28 @@ async function loadDaftarTunggu() {
     } catch (e) {
         el.classList.add('hidden'); showAlert(e.message, 'error');
     }
+}
+
+async function konfirmasiTawaran(id, aksi) {
+    if (!confirm(aksi === 'terima' ? 'Terima tawaran kursi ini?' : 'Tolak tawaran kursi ini?')) return;
+    try {
+        await api('/krs/mahasiswa/daftar-tunggu/' + id + '/konfirmasi', {
+            method: 'POST',
+            body: JSON.stringify({ aksi: aksi })
+        });
+        showAlert('Tawaran ' + (aksi === 'terima' ? 'diterima' : 'ditolak'), 'success');
+        loadDaftarTunggu();
+        loadKRS();
+    } catch (e) { showAlert(e.message, 'error'); }
+}
+
+async function keluarAntrean(id) {
+    if (!confirm('Keluar dari daftar tunggu?')) return;
+    try {
+        await api('/krs/mahasiswa/daftar-tunggu/' + id + '/keluar', { method: 'POST' });
+        showAlert('Berhasil keluar dari daftar tunggu', 'success');
+        loadDaftarTunggu();
+    } catch (e) { showAlert(e.message, 'error'); }
 }
 
 async function loadPerubahan() {
@@ -770,7 +808,7 @@ async function loadNilaiSemester() {
                         <td>${escapeHtml(d.kode_mk || '-')}</td>
                         <td>${escapeHtml(d.kode_paralel || '-')}</td>
                         <td>${sks}</td>
-                        <td>-</td>
+                        <td>${escapeHtml(d.jadwal_str || '-')}</td>
                         <td><span class="badge ${badgeClass}">${d.status_persetujuan || d.status || '-'}</span></td>
                     `;
                     krsBody.appendChild(tr);
@@ -792,12 +830,28 @@ function formatDate(iso) {
     return new Date(iso).toLocaleDateString('id-ID');
 }
 
+async function refreshAntreanBadge() {
+    try {
+        const data = await api('/krs/mahasiswa/daftar-tunggu');
+        const jumlah = (data || []).filter(a => a.status === 'MenungguKonfirmasi').length;
+        const badge = document.getElementById('antrean-badge');
+        if (!badge) return;
+        badge.textContent = jumlah || '';
+        badge.classList.toggle('hidden', jumlah === 0);
+        if (jumlah > 0 && document.getElementById('daftar-tunggu').classList.contains('active')) {
+            loadDaftarTunggu();
+        }
+    } catch (e) {}
+}
+
 window.addEventListener('DOMContentLoaded', () => {
     const sel = document.getElementById('semester-select');
     if (sel) {
         currentSemesterId = parseInt(sel.value);
     }
     loadKRS();
+    refreshAntreanBadge();
+    setInterval(refreshAntreanBadge, 60000);
 });
 </script>
 </body>

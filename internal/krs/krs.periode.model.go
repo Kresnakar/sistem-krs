@@ -61,4 +61,5 @@ type KelasInfo struct {
 	Kuota         int    `json:"kuota"`
 	Terisi        int    `json:"terisi"`
 	Status        string `json:"status"`
+	JadwalStr     string `json:"jadwal_str"`
 }
