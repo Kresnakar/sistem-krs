@@ -132,25 +132,6 @@ CREATE TABLE `krs_detail` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `log_audit`
---
-
-CREATE TABLE `log_audit` (
-  `id` bigint NOT NULL,
-  `aktor_tipe` enum('Mahasiswa','Dosen Wali','Admin Prodi','Kaprodi') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `aktor_id` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `aktivitas` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `nama_tabel` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `id_data` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `data_sebelum` json DEFAULT NULL,
-  `data_sesudah` json DEFAULT NULL,
-  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `waktu_aktivitas` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
-
---
 -- Table structure for table `mahasiswa`
 --
 
@@ -176,24 +157,6 @@ CREATE TABLE `mata_kuliah` (
   `kurikulum` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `aktif` tinyint(1) NOT NULL DEFAULT '1'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
--- --------------------------------------------------------
-
---
--- Table structure for table `notifikasi`
---
-
-CREATE TABLE `notifikasi` (
-  `id` bigint NOT NULL,
-  `penerima_tipe` enum('Mahasiswa','Dosen Wali','Admin Prodi','Kaprodi') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `penerima_id` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `judul` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `pesan` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `jenis` enum('Informasi','Peringatan','Persetujuan','Penolakan') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Informasi',
-  `status_baca` tinyint(1) NOT NULL DEFAULT '0',
-  `dibuat_pada` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `dibaca_pada` datetime DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -358,15 +321,6 @@ ALTER TABLE `krs_detail`
   ADD KEY `fk_detail_kelas` (`kelas_id`);
 
 --
--- Indexes for table `log_audit`
---
-ALTER TABLE `log_audit`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_audit_aktor` (`aktor_tipe`,`aktor_id`),
-  ADD KEY `idx_audit_waktu` (`waktu_aktivitas`),
-  ADD KEY `idx_audit_tabel` (`nama_tabel`);
-
---
 -- Indexes for table `mahasiswa`
 --
 ALTER TABLE `mahasiswa`
@@ -378,13 +332,6 @@ ALTER TABLE `mahasiswa`
 --
 ALTER TABLE `mata_kuliah`
   ADD PRIMARY KEY (`kode_mk`);
-
---
--- Indexes for table `notifikasi`
---
-ALTER TABLE `notifikasi`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_notifikasi_penerima` (`penerima_tipe`,`penerima_id`,`status_baca`);
 
 --
 -- Indexes for table `periode_krs`
@@ -479,18 +426,6 @@ ALTER TABLE `krs`
 --
 ALTER TABLE `krs_detail`
   MODIFY `id` int NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT for table `log_audit`
---
-ALTER TABLE `log_audit`
-  MODIFY `id` bigint NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT for table `notifikasi`
---
-ALTER TABLE `notifikasi`
-  MODIFY `id` bigint NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `periode_krs`

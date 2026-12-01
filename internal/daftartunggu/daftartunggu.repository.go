@@ -1493,12 +1493,12 @@ func (r *Repository) PeriodeDaftarTungguTerbuka(
 			WHERE k.id = ?
 			  AND s.status_aktif = 1
 			  AND (
-				NOW() BETWEEN p.mulai_krs AND p.selesai_krs
+				? BETWEEN p.mulai_krs AND p.selesai_krs
 				OR
-				NOW() BETWEEN p.mulai_perubahan AND p.selesai_perubahan
+				? BETWEEN p.mulai_perubahan AND p.selesai_perubahan
 			  )
 		)
-	`, kelasID).Scan(&terbuka)
+	`, kelasID, time.Now(), time.Now()).Scan(&terbuka)
 
 	return terbuka, err
 }

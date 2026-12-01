@@ -212,7 +212,7 @@ func (h *Handler) MasukAntrean(
 	}
 
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-
+	
 	var req struct {
 		KelasID int `json:"kelas_id"`
 	}

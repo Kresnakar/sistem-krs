@@ -603,16 +603,17 @@ func (s *Service) ProsesAntreanBerbatasWaktu(
 		return err
 	}
 
+	var errs []error
 	for _, kelasID := range kelasIDs {
-		_, err := s.PromosikanAntrean(ctx, kelasID)
-		if err != nil {
-			return fmt.Errorf(
+		if _, err := s.PromosikanAntrean(ctx, kelasID); err != nil {
+			errs = append(errs, fmt.Errorf(
 				"gagal memproses batas waktu antrean kelas %d: %w",
 				kelasID,
 				err,
-			)
+			))
 		}
 	}
 
-	return nil
+	// Satu kelas gagal tidak boleh menghentikan kelas lain.
+	return errors.Join(errs...)
 }

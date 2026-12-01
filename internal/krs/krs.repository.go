@@ -98,6 +98,7 @@ func (r *Repository) GetDetail(
                jenis_perubahan, status_persetujuan
         FROM krs_detail
         WHERE krs_id = ?
+          AND status = 'Terdaftar'
         ORDER BY id ASC
     `
 
@@ -134,13 +135,109 @@ func (r *Repository) GetDetail(
 	return details, nil
 }
 
-func (r *Repository) TambahDetail(
+// TambahKelasAtomik menambahkan kelas ke KRS dan menaikkan terisi
+// dalam satu transaksi. Baris kelas dikunci agar dua permintaan
+// bersamaan tidak melewati kuota atau menambah terisi dua kali.
+func (r *Repository) TambahKelasAtomik(
 	ctx context.Context,
 	krsID int,
 	kelasID int,
 ) error {
 
-	query := `
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var kuota, terisi int
+	var status string
+
+	err = tx.QueryRowContext(ctx, `
+        SELECT kuota, terisi, status
+        FROM kelas
+        WHERE id = ?
+        FOR UPDATE
+    `, kelasID).Scan(&kuota, &terisi, &status)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return errors.New("kelas tidak ditemukan")
+	}
+	if err != nil {
+		return err
+	}
+	if status != "Dibuka" {
+		return errors.New("kelas tidak dibuka")
+	}
+
+	// Kursi yang ditahan tawaran daftar tunggu tidak boleh direbut.
+	var ditahan int
+
+	err = tx.QueryRowContext(ctx, `
+        SELECT COUNT(*)
+        FROM daftar_tunggu
+        WHERE kelas_id = ? AND status = 'MenungguKonfirmasi'
+    `, kelasID).Scan(&ditahan)
+	if err != nil {
+		return err
+	}
+	if terisi+ditahan >= kuota {
+		return errors.New("kuota kelas sudah penuh")
+	}
+
+	var terdaftar bool
+
+	err = tx.QueryRowContext(ctx, `
+        SELECT EXISTS (
+            SELECT 1
+            FROM krs_detail
+            WHERE krs_id = ?
+              AND kelas_id = ?
+              AND status = 'Terdaftar'
+        )
+    `, krsID, kelasID).Scan(&terdaftar)
+	if err != nil {
+		return err
+	}
+	if terdaftar {
+		return errors.New("kelas sudah terdaftar di KRS")
+	}
+
+	// Cegah satu mata kuliah masuk lebih dari satu kelas
+	// dalam satu KRS.
+	var kodeMK string
+
+	err = tx.QueryRowContext(ctx, `
+        SELECT kode_mk
+        FROM kelas
+        WHERE id = ?
+    `, kelasID).Scan(&kodeMK)
+	if err != nil {
+		return err
+	}
+
+	var sudahAdaMataKuliah bool
+
+	err = tx.QueryRowContext(ctx, `
+        SELECT EXISTS (
+            SELECT 1
+            FROM krs_detail kd
+            JOIN kelas k ON k.id = kd.kelas_id
+            JOIN mata_kuliah mk ON mk.kode_mk = k.kode_mk
+            WHERE kd.krs_id = ?
+              AND mk.kode_mk = ?
+              AND kd.status = 'Terdaftar'
+              AND kd.kelas_id <> ?
+        )
+    `, krsID, kodeMK, kelasID).Scan(&sudahAdaMataKuliah)
+	if err != nil {
+		return err
+	}
+	if sudahAdaMataKuliah {
+		return errors.New("mata kuliah sudah ada di KRS")
+	}
+
+	_, err = tx.ExecContext(ctx, `
         INSERT INTO krs_detail (
             krs_id,
             kelas_id,
@@ -153,16 +250,52 @@ func (r *Repository) TambahDetail(
             status = 'Terdaftar',
             jenis_perubahan = 'Tambah',
             status_persetujuan = 'Final'
-    `
+    `, krsID, kelasID)
+	if err != nil {
+		return err
+	}
 
-	_, err := r.db.ExecContext(
-		ctx,
-		query,
-		krsID,
-		kelasID,
-	)
+	result, err := tx.ExecContext(ctx, `
+        UPDATE kelas
+        SET terisi = terisi + 1
+        WHERE id = ? AND terisi < kuota
+    `, kelasID)
+	if err != nil {
+		return err
+	}
 
-	return err
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if affected == 0 {
+		return errors.New("kuota kelas sudah penuh")
+	}
+
+	var totalSKS int
+
+	err = tx.QueryRowContext(ctx, `
+        SELECT COALESCE(SUM(mk.sks), 0)
+        FROM krs_detail kd
+        JOIN kelas k ON kd.kelas_id = k.id
+        JOIN mata_kuliah mk ON k.kode_mk = mk.kode_mk
+        WHERE kd.krs_id = ?
+          AND kd.status = 'Terdaftar'
+    `, krsID).Scan(&totalSKS)
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.ExecContext(ctx, `
+        UPDATE krs
+        SET total_sks = ?
+        WHERE id = ?
+    `, totalSKS, krsID)
+	if err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
 func (r *Repository) HapusDetail(
@@ -253,38 +386,6 @@ func (r *Repository) UpdateTotalSKS(
 	return err
 }
 
-func (r *Repository) TambahTerisi(
-	ctx context.Context,
-	kelasID int,
-) error {
-
-	query := `
-        UPDATE kelas
-        SET terisi = terisi + 1
-        WHERE id = ? AND terisi < kuota
-    `
-
-	result, err := r.db.ExecContext(
-		ctx,
-		query,
-		kelasID,
-	)
-	if err != nil {
-		return err
-	}
-
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if affected == 0 {
-		return errors.New("kuota kelas sudah penuh")
-	}
-
-	return nil
-}
-
 func (r *Repository) KurangiTerisi(
 	ctx context.Context,
 	kelasID int,
@@ -303,34 +404,6 @@ func (r *Repository) KurangiTerisi(
 	)
 
 	return err
-}
-
-func (r *Repository) CekKelasTerdaftar(
-	ctx context.Context,
-	krsID int,
-	kelasID int,
-) (bool, error) {
-
-	query := `
-        SELECT EXISTS (
-            SELECT 1
-            FROM krs_detail
-            WHERE krs_id = ?
-            AND kelas_id = ?
-            AND status = 'Terdaftar'
-        )
-    `
-
-	var terdaftar bool
-
-	err := r.db.QueryRowContext(
-		ctx,
-		query,
-		krsID,
-		kelasID,
-	).Scan(&terdaftar)
-
-	return terdaftar, err
 }
 
 func (r *Repository) GetNIMByKRS(

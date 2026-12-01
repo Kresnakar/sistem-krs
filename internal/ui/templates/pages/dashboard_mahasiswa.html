@@ -292,6 +292,12 @@ function openTab(evt, tabName) {
     if (tabName === 'nilai') loadNilai();
 }
 
+function updateLatestSemesterLabel() {
+    const sel = document.getElementById('semester-select');
+    const latestOpt = Array.from(sel.options).find(o => parseInt(o.value) === latestSemesterId);
+    document.getElementById('latest-semester-label').textContent = latestOpt ? latestOpt.text : '-';
+}
+
 function onSemesterChange() {
     const sel = document.getElementById('semester-select');
     currentSemesterId = parseInt(sel.value);
@@ -309,8 +315,7 @@ function onSemesterChange() {
     }
 
     // Update latest semester label.
-    const latestOpt = Array.from(sel.options).find(o => parseInt(o.value) === latestSemesterId);
-    document.getElementById('latest-semester-label').textContent = latestOpt ? latestOpt.text : '-';
+    updateLatestSemesterLabel();
 
     // Show/hide Daftar Tunggu & Perubahan tabs based on whether selected semester is latest.
     const tabDaftarTunggu = document.querySelector('button[onclick="openTab(event, \'daftar-tunggu\')"]');
@@ -848,6 +853,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const sel = document.getElementById('semester-select');
     if (sel) {
         currentSemesterId = parseInt(sel.value);
+        updateLatestSemesterLabel();
     }
     loadKRS();
     refreshAntreanBadge();

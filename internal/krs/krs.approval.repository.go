@@ -199,6 +199,7 @@ func (r *Repository) GetDetailLengkap(ctx context.Context, krsID int) ([]KRSDeta
 		JOIN kelas k ON k.id = kd.kelas_id
 		JOIN mata_kuliah mk ON mk.kode_mk = k.kode_mk
 		WHERE kd.krs_id = ?
+		  AND kd.status = 'Terdaftar'
 		ORDER BY kd.id ASC`
 
 	rows, err := r.db.QueryContext(ctx, query, krsID)

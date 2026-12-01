@@ -123,19 +123,6 @@ func (s *Service) TambahKelas(
 		return err
 	}
 
-	terdaftar, err := s.repo.CekKelasTerdaftar(
-		ctx,
-		krsID,
-		kelasID,
-	)
-	if err != nil {
-		return err
-	}
-
-	if terdaftar {
-		return errors.New("kelas sudah terdaftar di KRS")
-	}
-
 	// Validasi prasyarat mata kuliah.
 	err = s.ValidasiPrasyarat(ctx, krsID, kelasID)
 	if err != nil {
@@ -148,23 +135,9 @@ func (s *Service) TambahKelas(
 		return err
 	}
 
-	err = s.ValidasiKuotaKelas(ctx, kelasID)
-	if err != nil {
-		return err
-	}
-
-	err = s.repo.TambahTerisi(ctx, kelasID)
-	if err != nil {
-		return err
-	}
-
-	err = s.repo.TambahDetail(ctx, krsID, kelasID)
-	if err != nil {
-		_ = s.repo.KurangiTerisi(ctx, kelasID)
-		return err
-	}
-
-	return s.PerbaruiTotalSKS(ctx, krsID)
+	// Cek duplikat, kuota, lalu tulis detail dalam satu transaksi
+	// dengan baris kelas terkunci.
+	return s.repo.TambahKelasAtomik(ctx, krsID, kelasID)
 }
 
 func (s *Service) BatalkanKelas(
@@ -270,36 +243,6 @@ func (s *Service) ValidasiStatusKelas(
 
 	if status != "Dibuka" {
 		return errors.New("kelas tidak dibuka")
-	}
-
-	return nil
-}
-
-func (s *Service) ValidasiKuotaKelas(
-	ctx context.Context,
-	kelasID int,
-) error {
-
-	var kuota, terisi int
-
-	query := `
-        SELECT kuota, terisi
-        FROM kelas
-        WHERE id = ?
-    `
-
-	err := s.repo.db.QueryRowContext(
-		ctx,
-		query,
-		kelasID,
-	).Scan(&kuota, &terisi)
-
-	if err != nil {
-		return err
-	}
-
-	if terisi >= kuota {
-		return errors.New("kuota kelas sudah penuh")
 	}
 
 	return nil

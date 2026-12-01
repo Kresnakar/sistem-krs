@@ -2,8 +2,8 @@ package krs
 
 // MODUL ANGGOTA 6 (ITA) - keputusan dosen wali: setujui/tolak satu atau banyak
 // KRS dan permintaan perubahan sekaligus (F-KRS-13, F-UBH-04), dengan validasi
-// ulang sebelum persetujuan (F-KRS-14), penguncian detail KRS saat disetujui
-// (F-KRS-12), log audit (F-AUD-01) dan notifikasi mahasiswa (F-NTF-01).
+// ulang sebelum persetujuan (F-KRS-14) dan penguncian detail KRS saat disetujui
+// (F-KRS-12).
 //
 // Endpoint lama (setujui/tolak satu per satu) pada krs.approval.handler.go
 // tidak diubah. File ini menambah jalur "keputusan" yang lebih lengkap.
@@ -11,11 +11,9 @@ package krs
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
-	"strconv"
 	"strings"
 )
 
@@ -67,8 +65,8 @@ func normalisasiKeputusan(ids []int, aksi, catatan string) ([]int, string, error
 	return unik, aksi, nil
 }
 
-// KeputusanKRS memproses banyak KRS sekaligus. ip dipakai untuk log audit.
-func (s *Service) KeputusanKRS(ctx context.Context, dosenWaliID int, ids []int, aksi, catatan, ip string) ([]HasilKeputusan, error) {
+// KeputusanKRS memproses banyak KRS sekaligus.
+func (s *Service) KeputusanKRS(ctx context.Context, dosenWaliID int, ids []int, aksi, catatan string) ([]HasilKeputusan, error) {
 	ids, aksi, err := normalisasiKeputusan(ids, aksi, catatan)
 	if err != nil {
 		return nil, err
@@ -77,12 +75,12 @@ func (s *Service) KeputusanKRS(ctx context.Context, dosenWaliID int, ids []int, 
 
 	hasil := make([]HasilKeputusan, 0, len(ids))
 	for _, id := range ids {
-		hasil = append(hasil, s.keputusanSatuKRS(ctx, dosenWaliID, id, aksi, catatan, ip))
+		hasil = append(hasil, s.keputusanSatuKRS(ctx, dosenWaliID, id, aksi, catatan))
 	}
 	return hasil, nil
 }
 
-func (s *Service) keputusanSatuKRS(ctx context.Context, dosenWaliID, krsID int, aksi, catatan, ip string) HasilKeputusan {
+func (s *Service) keputusanSatuKRS(ctx context.Context, dosenWaliID, krsID int, aksi, catatan string) HasilKeputusan {
 	gagal := func(pesan string) HasilKeputusan {
 		return HasilKeputusan{ID: krsID, Pesan: pesan}
 	}
@@ -118,17 +116,6 @@ func (s *Service) keputusanSatuKRS(ctx context.Context, dosenWaliID, krsID int, 
 			UPDATE krs
 			SET status = 'Ditolak', catatan_penolakan = ?, disetujui_pada = NULL
 			WHERE id = ?`, catatan, krsID); err != nil {
-			log.Printf("keputusan KRS %d: %v", krsID, err)
-			return gagal("terjadi kesalahan pada server")
-		}
-		if err := tulisAuditDanNotif(ctx, tx, dosenWaliID, nim, ip, auditKeputusan{
-			Aktivitas: "Menolak KRS", Tabel: "krs", IDData: krsID,
-			Sebelum: map[string]any{"status": "Diajukan"},
-			Sesudah: map[string]any{"status": "Ditolak", "catatan": catatan},
-			Judul:   "KRS ditolak dosen wali",
-			Pesan:   "KRS Anda ditolak. Catatan dosen wali: " + catatan,
-			Jenis:   "Penolakan",
-		}); err != nil {
 			log.Printf("keputusan KRS %d: %v", krsID, err)
 			return gagal("terjadi kesalahan pada server")
 		}
@@ -185,17 +172,6 @@ func (s *Service) keputusanSatuKRS(ctx context.Context, dosenWaliID, krsID int, 
 		log.Printf("keputusan KRS %d: %v", krsID, err)
 		return gagal("terjadi kesalahan pada server")
 	}
-	if err := tulisAuditDanNotif(ctx, tx, dosenWaliID, nim, ip, auditKeputusan{
-		Aktivitas: "Menyetujui KRS", Tabel: "krs", IDData: krsID,
-		Sebelum: map[string]any{"status": "Diajukan"},
-		Sesudah: map[string]any{"status": "Disetujui", "total_sks": total},
-		Judul:   "KRS disetujui dosen wali",
-		Pesan:   "KRS Anda telah disetujui dan dikunci. Perubahan hanya dapat diajukan pada masa perubahan KRS.",
-		Jenis:   "Persetujuan",
-	}); err != nil {
-		log.Printf("keputusan KRS %d: %v", krsID, err)
-		return gagal("terjadi kesalahan pada server")
-	}
 	if err := tx.Commit(); err != nil {
 		log.Printf("keputusan KRS %d: %v", krsID, err)
 		return gagal("terjadi kesalahan pada server")
@@ -206,7 +182,7 @@ func (s *Service) keputusanSatuKRS(ctx context.Context, dosenWaliID, krsID int, 
 // KeputusanPerubahan memproses banyak permintaan perubahan KRS sekaligus.
 // Penerapan perubahan ke krs_detail memakai Repository.SetujuiPermintaan yang sudah ada
 // (transaksional, kuota dicek dengan FOR UPDATE).
-func (s *Service) KeputusanPerubahan(ctx context.Context, dosenWaliID int, ids []int, aksi, catatan, ip string) ([]HasilKeputusan, error) {
+func (s *Service) KeputusanPerubahan(ctx context.Context, dosenWaliID int, ids []int, aksi, catatan string) ([]HasilKeputusan, error) {
 	ids, aksi, err := normalisasiKeputusan(ids, aksi, catatan)
 	if err != nil {
 		return nil, err
@@ -215,12 +191,12 @@ func (s *Service) KeputusanPerubahan(ctx context.Context, dosenWaliID int, ids [
 
 	hasil := make([]HasilKeputusan, 0, len(ids))
 	for _, id := range ids {
-		hasil = append(hasil, s.keputusanSatuPerubahan(ctx, dosenWaliID, id, aksi, catatan, ip))
+		hasil = append(hasil, s.keputusanSatuPerubahan(ctx, dosenWaliID, id, aksi, catatan))
 	}
 	return hasil, nil
 }
 
-func (s *Service) keputusanSatuPerubahan(ctx context.Context, dosenWaliID, id int, aksi, catatan, ip string) HasilKeputusan {
+func (s *Service) keputusanSatuPerubahan(ctx context.Context, dosenWaliID, id int, aksi, catatan string) HasilKeputusan {
 	gagal := func(pesan string) HasilKeputusan {
 		return HasilKeputusan{ID: id, Pesan: pesan}
 	}
@@ -250,7 +226,6 @@ func (s *Service) keputusanSatuPerubahan(ctx context.Context, dosenWaliID, id in
 		return gagal("perubahan hanya berlaku untuk KRS berstatus Disetujui (saat ini: " + k.Status + ")")
 	}
 
-	var judul, pesan, jenis, aktivitas, statusBaru string
 	if aksi == AksiSetujui {
 		if err := s.repo.SetujuiPermintaan(ctx, id, dosenWaliID); err != nil {
 			// Pesan bisnis (kuota penuh, SKS melebihi batas, dst) diteruskan apa adanya.
@@ -260,28 +235,9 @@ func (s *Service) keputusanSatuPerubahan(ctx context.Context, dosenWaliID, id in
 			log.Printf("keputusan perubahan %d: %v", id, err)
 			return gagal("terjadi kesalahan pada server")
 		}
-		judul, jenis, aktivitas, statusBaru = "Perubahan KRS disetujui", "Persetujuan", "Menyetujui Perubahan KRS", "Disetujui"
-		pesan = fmt.Sprintf("Permintaan perubahan KRS (%s) telah disetujui dosen wali.", pre.JenisPerubahan)
 	} else {
 		if err := s.repo.TolakPermintaan(ctx, id, dosenWaliID, catatan); err != nil {
 			return gagal(err.Error())
-		}
-		judul, jenis, aktivitas, statusBaru = "Perubahan KRS ditolak", "Penolakan", "Menolak Perubahan KRS", "Ditolak"
-		pesan = fmt.Sprintf("Permintaan perubahan KRS (%s) ditolak. Catatan dosen wali: %s", pre.JenisPerubahan, catatan)
-	}
-
-	// Audit + notifikasi dicatat setelah keputusan berhasil; kegagalannya tidak membatalkan keputusan.
-	if tx, err := s.repo.db.BeginTx(ctx, nil); err == nil {
-		defer tx.Rollback()
-		if err := tulisAuditDanNotif(ctx, tx, dosenWaliID, pre.NIM, ip, auditKeputusan{
-			Aktivitas: aktivitas, Tabel: "permintaan_perubahan", IDData: id,
-			Sebelum: map[string]any{"status": "Menunggu"},
-			Sesudah: map[string]any{"status": statusBaru, "jenis": pre.JenisPerubahan, "catatan": catatan},
-			Judul:   judul, Pesan: pesan, Jenis: jenis,
-		}); err != nil {
-			log.Printf("audit/notifikasi perubahan %d: %v", id, err)
-		} else if err := tx.Commit(); err != nil {
-			log.Printf("audit/notifikasi perubahan %d: %v", id, err)
 		}
 	}
 
@@ -301,50 +257,4 @@ func isPesanBisnis(err error) bool {
 		}
 	}
 	return false
-}
-
-// ------------------------------------------------------------ audit + notifikasi
-
-type auditKeputusan struct {
-	Aktivitas string
-	Tabel     string
-	IDData    int
-	Sebelum   map[string]any
-	Sesudah   map[string]any
-	Judul     string
-	Pesan     string
-	Jenis     string // Persetujuan atau Penolakan
-}
-
-func tulisAuditDanNotif(ctx context.Context, tx *sql.Tx, dosenWaliID int, nim, ip string, a auditKeputusan) error {
-	sebelum, _ := json.Marshal(a.Sebelum)
-	sesudah, _ := json.Marshal(a.Sesudah)
-
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO log_audit
-		    (aktor_tipe, aktor_id, aktivitas, nama_tabel, id_data,
-		     data_sebelum, data_sesudah, ip_address)
-		VALUES ('Dosen Wali', ?, ?, ?, ?, ?, ?, ?)`,
-		strconv.Itoa(dosenWaliID), a.Aktivitas, a.Tabel, strconv.Itoa(a.IDData),
-		string(sebelum), string(sesudah), potongIP(ip)); err != nil {
-		return fmt.Errorf("gagal mencatat log audit: %w", err)
-	}
-
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO notifikasi (penerima_tipe, penerima_id, judul, pesan, jenis)
-		VALUES ('Mahasiswa', ?, ?, ?, ?)`, nim, a.Judul, a.Pesan, a.Jenis); err != nil {
-		return fmt.Errorf("gagal membuat notifikasi: %w", err)
-	}
-	return nil
-}
-
-func potongIP(ip string) any {
-	ip = strings.TrimSpace(ip)
-	if ip == "" {
-		return nil
-	}
-	if len(ip) > 45 {
-		ip = ip[:45]
-	}
-	return ip
 }

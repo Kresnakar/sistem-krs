@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
-	"net"
 	"net/http"
 
 	"github.com/gorilla/sessions"
@@ -42,14 +41,6 @@ type keputusanResponse struct {
 	Hasil    []HasilKeputusan `json:"hasil"`
 	Berhasil int              `json:"berhasil"`
 	Gagal    int              `json:"gagal"`
-}
-
-func alamatIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
 }
 
 func (h *DosenKeputusanHandler) Validasi(w http.ResponseWriter, r *http.Request) {
@@ -85,7 +76,7 @@ func (h *DosenKeputusanHandler) KeputusanPerubahan(w http.ResponseWriter, r *htt
 	h.keputusan(w, r, h.service.KeputusanPerubahan)
 }
 
-type fungsiKeputusan func(ctx context.Context, dosenWaliID int, ids []int, aksi, catatan, ip string) ([]HasilKeputusan, error)
+type fungsiKeputusan func(ctx context.Context, dosenWaliID int, ids []int, aksi, catatan string) ([]HasilKeputusan, error)
 
 func (h *DosenKeputusanHandler) keputusan(w http.ResponseWriter, r *http.Request, proses fungsiKeputusan) {
 	dosenID, ok := sessionDosenWaliID(r, h.store)
@@ -101,7 +92,7 @@ func (h *DosenKeputusanHandler) keputusan(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	hasil, err := proses(r.Context(), dosenID, req.IDs, req.Aksi, req.Catatan, alamatIP(r))
+	hasil, err := proses(r.Context(), dosenID, req.IDs, req.Aksi, req.Catatan)
 	if errors.Is(err, ErrPermintaanKeputusanTidakValid) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
