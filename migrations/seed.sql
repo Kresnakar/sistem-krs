@@ -1,8 +1,15 @@
+-- =========================================================
+-- SEED LENGKAP: HANYA ANGKATAN 2024, 2 DOSEN WALI (IDEMPOTENT)
+-- =========================================================
+
+START TRANSACTION;
+
 INSERT INTO dosen_wali (id, nidn, nama) VALUES
 (1, '0012088501', 'Dr. Andi Pratama, S.Kom., M.Kom.'),
-(2, '0021098702', 'Rina Wulandari, S.Kom., M.Cs.'),
-(3, '0031108803', 'Budi Santoso, S.Kom., M.Kom.');
-
+(2, '0021098702', 'Rina Wulandari, S.Kom., M.Cs.')
+ON DUPLICATE KEY UPDATE
+    nidn = VALUES(nidn),
+    nama = VALUES(nama);
 
 INSERT INTO semester (id, tahun_akademik, jenis, status_aktif) VALUES
 (1, '2024/2025', 'Ganjil', 0),
@@ -10,29 +17,25 @@ INSERT INTO semester (id, tahun_akademik, jenis, status_aktif) VALUES
 (3, '2025/2026', 'Ganjil', 0),
 (4, '2025/2026', 'Genap', 0),
 (5, '2026/2027', 'Ganjil', 0),
-(6, '2026/2027', 'Genap', 1);
-
+(6, '2026/2027', 'Genap', 1)
+ON DUPLICATE KEY UPDATE
+    tahun_akademik = VALUES(tahun_akademik),
+    jenis = VALUES(jenis),
+    status_aktif = VALUES(status_aktif);
 
 INSERT INTO mahasiswa (nim, nama, angkatan, kurikulum, dosen_wali_id, status_aktif) VALUES
-('240001', 'Citra Ayu Maharani', 2024, '2024', 2, 1),
-('240002', 'Daffa Pratama', 2024, '2024', 2, 1),
-('240003', 'Eka Permata', 2024, '2024', 2, 1),
-('240004', 'Farhan Akbar', 2024, '2024', 3, 1),
-('240005', 'Gita Safitri', 2024, '2024', 3, 1),
-('240006', 'Hana Putri', 2024, '2024', 3, 1),
-('250001', 'Kevin Saputra', 2025, '2024', 3, 1),
-('250002', 'Larasati Putri', 2025, '2024', 1, 1),
-('250003', 'Miko Pratama', 2025, '2024', 3, 1),
-('250004', 'Nanda Amelia', 2025, '2024', 3, 1),
-('250005', 'Oki Firmansyah', 2025, '2024', 1, 1),
-('250006', 'Rizky Maulana', 2025, '2024', 3, 1),
-('260001', 'Putri Anindya', 2026, '2024', 2, 1),
-('260002', 'Qori Ramadhan', 2026, '2024', 2, 1),
-('260003', 'Rani Safitri', 2026, '2024', 2, 1),
-('260004', 'Satria Pratama', 2026, '2024', 2, 1),
-('260005', 'Tasya Aulia', 2026, '2024', 2, 1),
-('260006', 'Umar Farhan', 2026, '2024', 2, 1);
-
+('240001', 'Citra Ayu Maharani', 2024, '2024', 1, 1),
+('240002', 'Daffa Pratama', 2024, '2024', 1, 1),
+('240003', 'Eka Permata', 2024, '2024', 1, 1),
+('240004', 'Farhan Akbar', 2024, '2024', 2, 1),
+('240005', 'Gita Safitri', 2024, '2024', 2, 1),
+('240006', 'Hana Putri', 2024, '2024', 2, 1)
+ON DUPLICATE KEY UPDATE
+    nama = VALUES(nama),
+    angkatan = VALUES(angkatan),
+    kurikulum = VALUES(kurikulum),
+    dosen_wali_id = VALUES(dosen_wali_id),
+    status_aktif = VALUES(status_aktif);
 
 INSERT INTO mata_kuliah (kode_mk, nama, sks, kurikulum, aktif) VALUES
 ('IK001', 'Pemrograman Dasar', 3, 2013, 1),
@@ -54,8 +57,12 @@ INSERT INTO mata_kuliah (kode_mk, nama, sks, kurikulum, aktif) VALUES
 ('IF043', 'Grafika Komputer', 2, '2024', 1),
 ('IF051', 'Pemrograman Mobile', 3, '2024', 1),
 ('IF052', 'Keamanan Jaringan', 3, '2024', 1),
-('IF053', 'Komputasi Awan', 3, '2024', 1);
-
+('IF053', 'Komputasi Awan', 3, '2024', 1)
+ON DUPLICATE KEY UPDATE
+    nama = VALUES(nama),
+    sks = VALUES(sks),
+    kurikulum = VALUES(kurikulum),
+    aktif = VALUES(aktif);
 
 INSERT INTO skala_nilai (nilai_huruf, bobot, lulus) VALUES
 ('A', 4.0, 1),
@@ -64,8 +71,10 @@ INSERT INTO skala_nilai (nilai_huruf, bobot, lulus) VALUES
 ('BC', 2.5, 1),
 ('C', 2.0, 1),
 ('D', 1.0, 0),
-('E', 0.0, 0);
-
+('E', 0.0, 0)
+ON DUPLICATE KEY UPDATE
+    bobot = VALUES(bobot),
+    lulus = VALUES(lulus);
 
 INSERT INTO periode_krs (id, semester_id, mulai_krs, selesai_krs, mulai_perubahan, selesai_perubahan, tanggal_mulai_kuliah) VALUES
 (1, 1, '2024-08-01 08:00:00', '2024-08-12 23:59:59', '2024-08-13 08:00:00', '2024-08-19 23:59:59', '2024-08-26'),
@@ -73,58 +82,76 @@ INSERT INTO periode_krs (id, semester_id, mulai_krs, selesai_krs, mulai_perubaha
 (3, 3, '2025-08-01 08:00:00', '2025-08-12 23:59:59', '2025-08-13 08:00:00', '2025-08-19 23:59:59', '2025-08-25'),
 (4, 4, '2026-01-15 08:00:00', '2026-01-26 23:59:59', '2026-01-27 08:00:00', '2026-02-02 23:59:59', '2026-02-09'),
 (5, 5, '2026-11-20 08:00:00', '2026-12-05 23:59:59', '2026-11-25 08:00:00', '2026-12-15 23:59:59', '2026-12-01'),
-(6, 6, '2027-01-15 08:00:00', '2027-01-26 23:59:59', '2027-01-27 08:00:00', '2027-02-02 23:59:59', '2027-02-08');
-
+(6, 6, '2027-01-15 08:00:00', '2027-01-26 23:59:59', '2027-01-27 08:00:00', '2027-02-02 23:59:59', '2027-02-08')
+ON DUPLICATE KEY UPDATE
+    semester_id = VALUES(semester_id),
+    mulai_krs = VALUES(mulai_krs),
+    selesai_krs = VALUES(selesai_krs),
+    mulai_perubahan = VALUES(mulai_perubahan),
+    selesai_perubahan = VALUES(selesai_perubahan),
+    tanggal_mulai_kuliah = VALUES(tanggal_mulai_kuliah);
 
 INSERT INTO kesetaraan_mk (mk_lama, mk_baru, keterangan) VALUES
 ('IK001', 'IF001', 'Pemrograman Dasar ke Algoritma Pemrograman'),
-('IK002', 'IF011', 'Pemrograman Lanjutan ke Struktur Data');
-
+('IK002', 'IF011', 'Pemrograman Lanjutan ke Struktur Data')
+ON DUPLICATE KEY UPDATE
+    mk_baru = VALUES(mk_baru),
+    keterangan = VALUES(keterangan);
 
 INSERT INTO prasyarat_node (id, kode_mk, kode_mk_syarat, nilai_minimal) VALUES
 (1, 'IF023', 'IF001', 'C'),
 (2, 'IF023', 'IF011', 'C'),
-(3, 'IF031', 'IF013', 'C');
-
+(3, 'IF031', 'IF013', 'C')
+ON DUPLICATE KEY UPDATE
+    kode_mk = VALUES(kode_mk),
+    kode_mk_syarat = VALUES(kode_mk_syarat),
+    nilai_minimal = VALUES(nilai_minimal);
 
 INSERT INTO kelas (id, kode_mk, semester_id, kode_paralel, dosen_pengampu, kuota, terisi, status) VALUES
-(1, 'IF001', 1, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 0, 1),
-(2, 'IF002', 1, 'A', 'Rina Wulandari, S.Kom., M.Cs.', 3, 0, 1),
-(3, 'IF003', 1, 'A', 'Budi Santoso, S.Kom., M.Kom.', 3, 0, 1),
-(4, 'IF011', 2, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 0, 1),
-(5, 'IF012', 2, 'A', 'Rina Wulandari, S.Kom., M.Cs.', 3, 0, 1),
-(6, 'IF013', 2, 'A', 'Budi Santoso, S.Kom., M.Kom.', 3, 0, 1),
-(7, 'IF021', 3, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 0, 1),
-(8, 'IF022', 3, 'A', 'Rina Wulandari, S.Kom., M.Cs.', 3, 0, 1),
-(9, 'IF023', 3, 'A', 'Budi Santoso, S.Kom., M.Kom.', 3, 0, 1),
-(10,'IF031', 4,'A','Dr. Andi Pratama,S.Kom.,M.Kom.',3 ,0 ,1),
-(11,'IF032', 4,'A','Rina Wulandari,S.Kom.,M.Cs.',3 ,0 ,1),
-(12,'IF033', 4,'A','Budi Santoso,S.Kom.,M.Kom.',3 ,0 ,1),
-(13,'IF041', 5,'A','Dr. Andi Pratama,S.Kom.,M.Kom.',3 ,0 ,1),
-(14,'IF042', 5,'A','Rina Wulandari,S.Kom.,M.Cs.',3 ,0 ,1),
-(15,'IF043', 5,'A','Budi Santoso,S.Kom.,M.Kom.',3 ,0 ,1),
-(16,'IF051', 6,'A','Dr. Andi Pratama,S.Kom.,M.Kom.',3 ,0 ,1),
-(17,'IF052', 6,'A','Rina Wulandari,S.Kom.,M.Cs.',3 ,0 ,1),
-(18,'IF053', 6,'A','Budi Santoso,S.Kom.,M.Kom.',3 ,0 ,1),
-(19,'IF001', 1,'B','Dr. Andi Pratama,S.Kom.,M.Kom.',3 ,0 ,1),
-(20,'IF002', 1,'B','Rina Wulandari,S.Kom.,M.Cs.',3 ,0 ,1),
-(21,'IF003', 1,'B','Budi Santoso,S.Kom.,M.Kom.',3 ,0 ,1),
-(22,'IF011', 2,'B','Dr. Andi Pratama,S.Kom.,M.Kom.',3 ,0 ,1),
-(23,'IF012', 2,'B','Rina Wulandari,S.Kom.,M.Cs.',3 ,0 ,1),
-(24,'IF013', 2,'B','Budi Santoso,S.Kom.,M.Kom.',3 ,0 ,1),
-(25,'IF021', 3,'B','Dr. Andi Pratama,S.Kom.,M.Kom.',3 ,0 ,1),
-(26,'IF022', 3,'B','Rina Wulandari,S.Kom.,M.Cs.',3 ,0 ,1),
-(27,'IF023', 3,'B','Budi Santoso,S.Kom.,M.Kom.',3 ,0 ,1),
-(28,'IF031', 4,'B','Dr. Andi Pratama,S.Kom.,M.Kom.',3 ,0 ,1),
-(29,'IF032', 4,'B','Rina Wulandari,S.Kom.,M.Cs.',3 ,0 ,1),
-(30,'IF033', 4,'B','Budi Santoso,S.Kom.,M.Kom.',3 ,0 ,1),
-(31,'IF041', 5,'B','Dr. Andi Pratama,S.Kom.,M.Kom.',3 ,0 ,1),
-(32,'IF042', 5,'B','Rina Wulandari,S.Kom.,M.Cs.',3 ,0 ,1),
-(33,'IF043', 5,'B','Budi Santoso,S.Kom.,M.Kom.',3 ,0 ,1),
-(34,'IF051', 6,'B','Dr. Andi Pratama,S.Kom.,M.Kom.',3 ,0 ,1),
-(35,'IF052', 6,'B','Rina Wulandari,S.Kom.,M.Cs.',3 ,3 ,1),
-(36,'IF053', 6,'B','Budi Santoso,S.Kom.,M.Kom.',3 ,3 ,1);
-
+(1,  'IF001', 1, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 3, 1),
+(2,  'IF002', 1, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   3, 0, 1),
+(3,  'IF003', 1, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   3, 3, 1),
+(4,  'IF011', 2, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 6, 6, 1),
+(5,  'IF012', 2, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   6, 6, 1),
+(6,  'IF013', 2, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   6, 0, 1),
+(7,  'IF021', 3, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 6, 6, 1),
+(8,  'IF022', 3, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   6, 6, 1),
+(9,  'IF023', 3, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   6, 0, 1),
+(10, 'IF031', 4, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 6, 6, 1),
+(11, 'IF032', 4, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   6, 6, 1),
+(12, 'IF033', 4, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   6, 0, 1),
+(13, 'IF041', 5, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 3, 1),
+(14, 'IF042', 5, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   3, 3, 1),
+(15, 'IF043', 5, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   3, 0, 1),
+(16, 'IF051', 6, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 2, 0, 1),
+(17, 'IF052', 6, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   2, 0, 1),
+(18, 'IF053', 6, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   2, 0, 1),
+(19, 'IF001', 1, 'B', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 3, 1),
+(20, 'IF002', 1, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   3, 0, 1),
+(21, 'IF003', 1, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   3, 3, 1),
+(22, 'IF011', 2, 'B', 'Dr. Andi Pratama, S.Kom., M.Kom.', 6, 0, 1),
+(23, 'IF012', 2, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   6, 0, 1),
+(24, 'IF013', 2, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   6, 0, 1),
+(25, 'IF021', 3, 'B', 'Dr. Andi Pratama, S.Kom., M.Kom.', 6, 0, 1),
+(26, 'IF022', 3, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   6, 0, 1),
+(27, 'IF023', 3, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   6, 0, 1),
+(28, 'IF031', 4, 'B', 'Dr. Andi Pratama, S.Kom., M.Kom.', 6, 0, 1),
+(29, 'IF032', 4, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   6, 0, 1),
+(30, 'IF033', 4, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   6, 0, 1),
+(31, 'IF041', 5, 'B', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 3, 1),
+(32, 'IF042', 5, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   3, 3, 1),
+(33, 'IF043', 5, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   3, 0, 1),
+(34, 'IF051', 6, 'B', 'Dr. Andi Pratama, S.Kom., M.Kom.', 4, 0, 1),
+(35, 'IF052', 6, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   4, 0, 1),
+(36, 'IF053', 6, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   4, 0, 1)
+ON DUPLICATE KEY UPDATE
+    kode_mk = VALUES(kode_mk),
+    semester_id = VALUES(semester_id),
+    kode_paralel = VALUES(kode_paralel),
+    dosen_pengampu = VALUES(dosen_pengampu),
+    kuota = VALUES(kuota),
+    terisi = VALUES(terisi),
+    status = VALUES(status);
 
 INSERT INTO jadwal_kelas (id, kelas_id, hari, jam_mulai, jam_selesai, ruang) VALUES
 (1, 1, 'Senin', '13:00:00', '14:40:00', 'D2-101'),
@@ -162,65 +189,71 @@ INSERT INTO jadwal_kelas (id, kelas_id, hari, jam_mulai, jam_selesai, ruang) VAL
 (33, 33, 'Jumat', '13:00:00', '14:40:00', 'D4-133'),
 (34, 34, 'Senin', '15:00:00', '16:40:00', 'D5-134'),
 (35, 35, 'Selasa', '08:00:00', '09:40:00', 'D1-135'),
-(36, 36, 'Rabu', '10:00:00', '11:40:00', 'D2-136');
-
+(36, 36, 'Rabu', '10:00:00', '11:40:00', 'D2-136')
+ON DUPLICATE KEY UPDATE
+    kelas_id = VALUES(kelas_id),
+    hari = VALUES(hari),
+    jam_mulai = VALUES(jam_mulai),
+    jam_selesai = VALUES(jam_selesai),
+    ruang = VALUES(ruang);
 
 INSERT INTO krs (id, nim, semester_id, status, dosen_wali_id, ips_acuan, batas_sks, total_sks, diajukan_pada, disetujui_pada, catatan_penolakan) VALUES
-(1, '240001', 1, 'Disetujui', 2, 0.00, 24, 6, '2024-08-01 09:00:00', '2024-08-01 10:00:00', NULL),
-(2, '240002', 1, 'Disetujui', 2, 0.00, 24, 6, '2024-08-01 09:30:00', '2024-08-01 10:30:00', NULL),
-(3, '240003', 1, 'Disetujui', 2, 0.00, 24, 6, '2024-08-01 10:00:00', '2024-08-01 11:00:00', NULL),
-(4, '240004', 1, 'Disetujui', 2, 0.00, 24, 6, '2024-08-01 10:30:00', '2024-08-01 11:30:00', NULL),
-(5, '240005', 1, 'Disetujui', 2, 0.00, 24, 6, '2024-08-01 11:00:00', '2024-08-01 12:00:00', NULL),
-(6, '240006', 1, 'Disetujui', 2, 0.00, 24, 6, '2024-08-01 11:30:00', '2024-08-01 12:30:00', NULL),
-(7, '250001', 1, 'Disetujui', 3, 0.00, 24, 6, '2025-08-01 09:00:00', '2025-08-01 10:00:00', NULL),
-(8, '250002', 1, 'Disetujui', 1, 0.00, 24, 6, '2025-08-01 09:30:00', '2025-08-01 10:30:00', NULL),
-(9, '250003', 1, 'Disetujui', 3, 0.00, 24, 6, '2025-08-01 10:00:00', '2025-08-01 11:00:00', NULL),
-(10,'250004', 1, 'Disetujui', 3, 0.00, 24, 6, '2025-08-01 10:30:00', '2025-08-01 11:30:00', NULL),
-(11,'250005', 1, 'Disetujui', 1, 0.00, 24, 6, '2025-08-01 11:00:00', '2025-08-01 12:00:00', NULL),
-(12,'250006', 1, 'Disetujui', 3, 0.00, 24, 6, '2025-08-01 11:30:00', '2025-08-01 12:30:00', NULL),
-(13,'260001', 1, 'Disetujui', 2, 0.00, 24, 6, '2026-08-01 09:00:00', '2026-08-01 10:00:00', NULL),
-(14,'260002', 1, 'Disetujui', 2, 0.00, 24, 6, '2026-08-01 09:30:00', '2026-08-01 10:30:00', NULL),
-(15,'260003', 1, 'Disetujui', 2, 0.00, 24, 6, '2026-08-01 10:00:00', '2026-08-01 11:00:00', NULL),
-(16,'260004', 1, 'Disetujui', 2, 0.00, 24, 6, '2026-08-01 10:30:00', '2026-08-01 11:30:00', NULL),
-(17,'260005', 1, 'Disetujui', 2, 0.00, 24, 6, '2026-08-01 11:00:00', '2026-08-01 12:00:00', NULL),
-(18,'260006', 1, 'Disetujui', 2, 0.00, 24, 6, '2026-08-01 11:30:00', '2026-08-01 12:30:00', NULL),
-(19,'240001', 2, 'Disetujui', 2, 3.50, 24, 6, '2025-01-20 09:00:00', '2025-01-20 10:00:00', NULL),
-(20,'240002', 2, 'Disetujui', 2, 3.50, 24, 6, '2025-01-20 09:30:00', '2025-01-20 10:30:00', NULL),
-(21,'240003', 2, 'Disetujui', 2, 3.50, 24, 6, '2025-01-20 10:00:00', '2025-01-20 11:00:00', NULL),
-(22,'240004', 2, 'Disetujui', 2, 3.50, 24, 6, '2025-01-20 10:30:00', '2025-01-20 11:30:00', NULL),
-(23,'240005', 2, 'Disetujui', 2, 3.50, 24, 6, '2025-01-20 11:00:00', '2025-01-20 12:00:00', NULL),
-(24,'240006', 2, 'Disetujui', 2, 3.50, 24, 6, '2025-01-20 11:30:00', '2025-01-20 12:30:00', NULL),
-(25,'250001', 2, 'Disetujui', 3, 3.50, 24, 6, '2026-01-20 09:00:00', '2026-01-20 10:00:00', NULL),
-(26,'250002', 2, 'Disetujui', 1, 3.50, 24, 6, '2026-01-20 09:30:00', '2026-01-20 10:30:00', NULL),
-(27,'250003', 2, 'Disetujui', 3, 3.50, 24, 6, '2026-01-20 10:00:00', '2026-01-20 11:00:00', NULL),
-(28,'250004', 2, 'Disetujui', 3, 3.50, 24, 6, '2026-01-20 10:30:00', '2026-01-20 11:30:00', NULL),
-(29,'250005', 2, 'Disetujui', 1, 3.50, 24, 6, '2026-01-20 11:00:00', '2026-01-20 12:00:00', NULL),
-(30,'250006', 2, 'Disetujui', 3, 3.50, 24, 6, '2026-01-20 11:30:00', '2026-01-20 12:30:00', NULL),
-(31,'240001', 3, 'Disetujui', 2, 3.50, 24, 6, '2025-08-01 09:00:00', '2025-08-01 10:00:00', NULL),
-(32,'240002', 3, 'Disetujui', 2, 3.50, 24, 6, '2025-08-01 09:30:00', '2025-08-01 10:30:00', NULL),
-(33,'240003', 3, 'Disetujui', 2, 3.50, 24, 6, '2025-08-01 10:00:00', '2025-08-01 11:00:00', NULL),
-(34,'240004', 3, 'Disetujui', 2, 3.50, 24, 6, '2025-08-01 10:30:00', '2025-08-01 11:30:00', NULL),
-(35,'240005', 3, 'Disetujui', 2, 3.50, 24, 6, '2025-08-01 11:00:00', '2025-08-01 12:00:00', NULL),
-(36,'240006', 3, 'Disetujui', 2, 3.50, 24, 6, '2025-08-01 11:30:00', '2025-08-01 12:30:00', NULL),
-(37,'250001', 3, 'Disetujui', 3, 3.50, 24, 6, '2026-08-01 09:00:00', '2026-08-01 10:00:00', NULL),
-(38,'250002', 3, 'Disetujui', 1, 3.50, 24, 6, '2026-08-01 09:30:00', '2026-08-01 10:30:00', NULL),
-(39,'250003', 3, 'Disetujui', 3, 3.50, 24, 6, '2026-08-01 10:00:00', '2026-08-01 11:00:00', NULL),
-(40,'250004', 3, 'Disetujui', 3, 3.50, 24, 6, '2026-08-01 10:30:00', '2026-08-01 11:30:00', NULL),
-(41,'250005', 3, 'Disetujui', 1, 3.50, 24, 6, '2026-08-01 11:00:00', '2026-08-01 12:00:00', NULL),
-(42,'250006', 3, 'Disetujui', 3, 3.50, 24, 6, '2026-08-01 11:30:00', '2026-08-01 12:30:00', NULL),
-(43,'240001', 4, 'Disetujui', 2, 3.50, 24, 6, '2026-01-20 09:00:00', '2026-01-20 10:00:00', NULL),
-(44,'240002', 4, 'Disetujui', 2, 3.50, 24, 6, '2026-01-20 09:30:00', '2026-01-20 10:30:00', NULL),
-(45,'240003', 4, 'Disetujui', 2, 3.50, 24, 6, '2026-01-20 10:00:00', '2026-01-20 11:00:00', NULL),
-(46,'240004', 4, 'Disetujui', 2, 3.50, 24, 6, '2026-01-20 10:30:00', '2026-01-20 11:30:00', NULL),
-(47,'240005', 4, 'Disetujui', 2, 3.50, 24, 6, '2026-01-20 11:00:00', '2026-01-20 12:00:00', NULL),
-(48,'240006', 4, 'Disetujui', 2, 3.50, 24, 6, '2026-01-20 11:30:00', '2026-01-20 12:30:00', NULL),
-(49,'240001', 5, 'Disetujui', 2, 3.50, 24, 6, '2026-08-01 09:00:00', '2026-08-01 10:00:00', NULL),
-(50,'240002', 5, 'Disetujui', 2, 3.50, 24, 6, '2026-08-01 09:30:00', '2026-08-01 10:30:00', NULL),
-(51,'240003', 5, 'Disetujui', 2, 3.50, 24, 6, '2026-08-01 10:00:00', '2026-08-01 08:00:00', NULL),
-(52,'240004', 5, 'Disetujui', 2, 3.50, 24, 6, '2026-08-01 10:30:00', '2026-08-01 08:30:00', NULL),
-(53,'240005', 5, 'Disetujui', 2, 3.50, 24, 6, '2026-08-01 08:00:00', '2026-08-01 12:00:00', NULL),
-(54,'240006', 5, 'Disetujui', 2, 3.50, 24, 6, '2026-08-01 08:30:00', '2026-08-01 12:30:00', NULL);
+(1,  '240001', 1, 'Disetujui', 1, 0.00, 24, 6, '2024-08-01 09:00:00', '2024-08-01 10:00:00', NULL),
+(2,  '240002', 1, 'Disetujui', 1, 0.00, 24, 6, '2024-08-01 09:10:00', '2024-08-01 10:10:00', NULL),
+(3,  '240003', 1, 'Disetujui', 1, 0.00, 24, 6, '2024-08-01 09:20:00', '2024-08-01 10:20:00', NULL),
+(4,  '240004', 1, 'Disetujui', 2, 0.00, 24, 6, '2024-08-01 09:30:00', '2024-08-01 10:30:00', NULL),
+(5,  '240005', 1, 'Disetujui', 2, 0.00, 24, 6, '2024-08-01 09:40:00', '2024-08-01 10:40:00', NULL),
+(6,  '240006', 1, 'Disetujui', 2, 0.00, 24, 6, '2024-08-01 09:50:00', '2024-08-01 10:50:00', NULL),
 
+(19, '240001', 2, 'Disetujui', 1, 3.50, 24, 6, '2025-01-20 09:00:00', '2025-01-20 10:00:00', NULL),
+(20, '240002', 2, 'Disetujui', 1, 3.50, 24, 6, '2025-01-20 09:10:00', '2025-01-20 10:10:00', NULL),
+(21, '240003', 2, 'Disetujui', 1, 3.50, 24, 6, '2025-01-20 09:20:00', '2025-01-20 10:20:00', NULL),
+(22, '240004', 2, 'Disetujui', 2, 3.50, 24, 6, '2025-01-20 09:30:00', '2025-01-20 10:30:00', NULL),
+(23, '240005', 2, 'Disetujui', 2, 3.50, 24, 6, '2025-01-20 09:40:00', '2025-01-20 10:40:00', NULL),
+(24, '240006', 2, 'Disetujui', 2, 3.50, 24, 6, '2025-01-20 09:50:00', '2025-01-20 10:50:00', NULL),
+
+(31, '240001', 3, 'Disetujui', 1, 3.50, 24, 6, '2025-08-01 09:00:00', '2025-08-01 10:00:00', NULL),
+(32, '240002', 3, 'Disetujui', 1, 3.50, 24, 6, '2025-08-01 09:10:00', '2025-08-01 10:10:00', NULL),
+(33, '240003', 3, 'Disetujui', 1, 3.50, 24, 6, '2025-08-01 09:20:00', '2025-08-01 10:20:00', NULL),
+(34, '240004', 3, 'Disetujui', 2, 3.50, 24, 6, '2025-08-01 09:30:00', '2025-08-01 10:30:00', NULL),
+(35, '240005', 3, 'Disetujui', 2, 3.50, 24, 6, '2025-08-01 09:40:00', '2025-08-01 10:40:00', NULL),
+(36, '240006', 3, 'Disetujui', 2, 3.50, 24, 6, '2025-08-01 09:50:00', '2025-08-01 10:50:00', NULL),
+
+(43, '240001', 4, 'Disetujui', 1, 3.50, 24, 6, '2026-01-20 09:00:00', '2026-01-20 10:00:00', NULL),
+(44, '240002', 4, 'Disetujui', 1, 3.50, 24, 6, '2026-01-20 09:10:00', '2026-01-20 10:10:00', NULL),
+(45, '240003', 4, 'Disetujui', 1, 3.50, 24, 6, '2026-01-20 09:20:00', '2026-01-20 10:20:00', NULL),
+(46, '240004', 4, 'Disetujui', 2, 3.50, 24, 6, '2026-01-20 09:30:00', '2026-01-20 10:30:00', NULL),
+(47, '240005', 4, 'Disetujui', 2, 3.50, 24, 6, '2026-01-20 09:40:00', '2026-01-20 10:40:00', NULL),
+(48, '240006', 4, 'Disetujui', 2, 3.50, 24, 6, '2026-01-20 09:50:00', '2026-01-20 10:50:00', NULL),
+
+(49, '240001', 5, 'Disetujui', 1, 3.50, 24, 6, '2026-11-20 09:00:00', '2026-11-20 10:00:00', NULL),
+(50, '240002', 5, 'Disetujui', 1, 3.50, 24, 6, '2026-11-20 09:10:00', '2026-11-20 10:10:00', NULL),
+(51, '240003', 5, 'Disetujui', 1, 3.50, 24, 6, '2026-11-20 09:20:00', '2026-11-20 10:20:00', NULL),
+(52, '240004', 5, 'Disetujui', 2, 3.50, 24, 6, '2026-11-20 09:30:00', '2026-11-20 10:30:00', NULL),
+(53, '240005', 5, 'Disetujui', 2, 3.50, 24, 6, '2026-11-20 09:40:00', '2026-11-20 10:40:00', NULL),
+(54, '240006', 5, 'Disetujui', 2, 3.50, 24, 6, '2026-11-20 09:50:00', '2026-11-20 10:50:00', NULL),
+
+(55, '240001', 6, 'Diajukan', 1, 3.50, 24, 3, '2027-01-15 09:00:00', NULL, NULL),
+(56, '240002', 6, 'Diajukan', 1, 3.50, 24, 3, '2027-01-15 09:10:00', NULL, NULL),
+(57, '240003', 6, 'Diajukan', 1, 3.50, 24, 3, '2027-01-15 09:20:00', NULL, NULL),
+(58, '240004', 6, 'Diajukan', 2, 3.50, 24, 3, '2027-01-15 09:30:00', NULL, NULL),
+(59, '240005', 6, 'Diajukan', 2, 3.50, 24, 3, '2027-01-15 09:40:00', NULL, NULL),
+(60, '240006', 6, 'Diajukan', 2, 3.50, 24, 3, '2027-01-15 09:50:00', NULL, NULL)
+ON DUPLICATE KEY UPDATE
+    nim = VALUES(nim),
+    semester_id = VALUES(semester_id),
+    status = VALUES(status),
+    dosen_wali_id = VALUES(dosen_wali_id),
+    ips_acuan = VALUES(ips_acuan),
+    batas_sks = VALUES(batas_sks),
+    total_sks = VALUES(total_sks),
+    diajukan_pada = VALUES(diajukan_pada),
+    disetujui_pada = VALUES(disetujui_pada),
+    catatan_penolakan = VALUES(catatan_penolakan);
+
+DELETE FROM krs_detail
+WHERE krs_id BETWEEN 55 AND 60
+  AND id > 66;
 
 INSERT INTO krs_detail
     (id, krs_id, kelas_id, status, jenis_perubahan, status_persetujuan)
@@ -237,102 +270,65 @@ VALUES
     (10, 5, 21, 'Terdaftar', 'Awal', 'Final'),
     (11, 6, 19, 'Terdaftar', 'Awal', 'Final'),
     (12, 6, 21, 'Terdaftar', 'Awal', 'Final'),
-    (13, 7, 19, 'Terdaftar', 'Awal', 'Final'),
-    (14, 7, 21, 'Terdaftar', 'Awal', 'Final'),
-    (15, 8, 19, 'Terdaftar', 'Awal', 'Final'),
-    (16, 8, 21, 'Terdaftar', 'Awal', 'Final'),
-    (17, 9, 19, 'Terdaftar', 'Awal', 'Final'),
-    (18, 9, 21, 'Terdaftar', 'Awal', 'Final'),
-    (19, 10, 19, 'Terdaftar', 'Awal', 'Final'),
-    (20, 10, 21, 'Terdaftar', 'Awal', 'Final'),
-    (21, 11, 19, 'Terdaftar', 'Awal', 'Final'),
-    (22, 11, 21, 'Terdaftar', 'Awal', 'Final'),
-    (23, 12, 19, 'Terdaftar', 'Awal', 'Final'),
-    (24, 12, 21, 'Terdaftar', 'Awal', 'Final'),
-    (25, 13, 19, 'Terdaftar', 'Awal', 'Final'),
-    (26, 13, 21, 'Terdaftar', 'Awal', 'Final'),
-    (27, 14, 19, 'Terdaftar', 'Awal', 'Final'),
-    (28, 14, 21, 'Terdaftar', 'Awal', 'Final'),
-    (29, 15, 19, 'Terdaftar', 'Awal', 'Final'),
-    (30, 15, 21, 'Terdaftar', 'Awal', 'Final'),
-    (31, 16, 19, 'Terdaftar', 'Awal', 'Final'),
-    (32, 16, 21, 'Terdaftar', 'Awal', 'Final'),
-    (33, 17, 19, 'Terdaftar', 'Awal', 'Final'),
-    (34, 17, 21, 'Terdaftar', 'Awal', 'Final'),
-    (35, 18, 19, 'Terdaftar', 'Awal', 'Final'),
-    (36, 18, 21, 'Terdaftar', 'Awal', 'Final'),
-    (37, 19, 4, 'Terdaftar', 'Awal', 'Final'),
-    (38, 19, 5, 'Terdaftar', 'Awal', 'Final'),
-    (39, 20, 4, 'Terdaftar', 'Awal', 'Final'),
-    (40, 20, 5, 'Terdaftar', 'Awal', 'Final'),
-    (41, 21, 4, 'Terdaftar', 'Awal', 'Final'),
-    (42, 21, 5, 'Terdaftar', 'Awal', 'Final'),
-    (43, 22, 4, 'Terdaftar', 'Awal', 'Final'),
-    (44, 22, 5, 'Terdaftar', 'Awal', 'Final'),
-    (45, 23, 4, 'Terdaftar', 'Awal', 'Final'),
-    (46, 23, 5, 'Terdaftar', 'Awal', 'Final'),
-    (47, 24, 4, 'Terdaftar', 'Awal', 'Final'),
-    (48, 24, 5, 'Terdaftar', 'Awal', 'Final'),
-    (49, 25, 22, 'Terdaftar', 'Awal', 'Final'),
-    (50, 25, 23, 'Terdaftar', 'Awal', 'Final'),
-    (51, 26, 22, 'Terdaftar', 'Awal', 'Final'),
-    (52, 26, 23, 'Terdaftar', 'Awal', 'Final'),
-    (53, 27, 22, 'Terdaftar', 'Awal', 'Final'),
-    (54, 27, 23, 'Terdaftar', 'Awal', 'Final'),
-    (55, 28, 22, 'Terdaftar', 'Awal', 'Final'),
-    (56, 28, 23, 'Terdaftar', 'Awal', 'Final'),
-    (57, 29, 22, 'Terdaftar', 'Awal', 'Final'),
-    (58, 29, 23, 'Terdaftar', 'Awal', 'Final'),
-    (59, 30, 22, 'Terdaftar', 'Awal', 'Final'),
-    (60, 30, 23, 'Terdaftar', 'Awal', 'Final'),
-    (61, 31, 7, 'Terdaftar', 'Awal', 'Final'),
-    (62, 31, 8, 'Terdaftar', 'Awal', 'Final'),
-    (63, 32, 7, 'Terdaftar', 'Awal', 'Final'),
-    (64, 32, 8, 'Terdaftar', 'Awal', 'Final'),
-    (65, 33, 7, 'Terdaftar', 'Awal', 'Final'),
-    (66, 33, 8, 'Terdaftar', 'Awal', 'Final'),
-    (67, 34, 7, 'Terdaftar', 'Awal', 'Final'),
-    (68, 34, 8, 'Terdaftar', 'Awal', 'Final'),
-    (69, 35, 7, 'Terdaftar', 'Awal', 'Final'),
-    (70, 35, 8, 'Terdaftar', 'Awal', 'Final'),
-    (71, 36, 7, 'Terdaftar', 'Awal', 'Final'),
-    (72, 36, 8, 'Terdaftar', 'Awal', 'Final'),
-    (73, 37, 25, 'Terdaftar', 'Awal', 'Final'),
-    (74, 37, 26, 'Terdaftar', 'Awal', 'Final'),
-    (75, 38, 25, 'Terdaftar', 'Awal', 'Final'),
-    (76, 38, 26, 'Terdaftar', 'Awal', 'Final'),
-    (77, 39, 25, 'Terdaftar', 'Awal', 'Final'),
-    (78, 39, 26, 'Terdaftar', 'Awal', 'Final'),
-    (79, 40, 25, 'Terdaftar', 'Awal', 'Final'),
-    (80, 40, 26, 'Terdaftar', 'Awal', 'Final'),
-    (81, 41, 25, 'Terdaftar', 'Awal', 'Final'),
-    (82, 41, 26, 'Terdaftar', 'Awal', 'Final'),
-    (83, 42, 25, 'Terdaftar', 'Awal', 'Final'),
-    (84, 42, 26, 'Terdaftar', 'Awal', 'Final'),
-    (85, 43, 10, 'Terdaftar', 'Awal', 'Final'),
-    (86, 43, 11, 'Terdaftar', 'Awal', 'Final'),
-    (87, 44, 10, 'Terdaftar', 'Awal', 'Final'),
-    (88, 44, 11, 'Terdaftar', 'Awal', 'Final'),
-    (89, 45, 10, 'Terdaftar', 'Awal', 'Final'),
-    (90, 45, 11, 'Terdaftar', 'Awal', 'Final'),
-    (91, 46, 10, 'Terdaftar', 'Awal', 'Final'),
-    (92, 46, 11, 'Terdaftar', 'Awal', 'Final'),
-    (93, 47, 10, 'Terdaftar', 'Awal', 'Final'),
-    (94, 47, 11, 'Terdaftar', 'Awal', 'Final'),
-    (95, 48, 10, 'Terdaftar', 'Awal', 'Final'),
-    (96, 48, 11, 'Terdaftar', 'Awal', 'Final'),
-    (97, 49, 13, 'Terdaftar', 'Awal', 'Final'),
-    (98, 49, 14, 'Terdaftar', 'Awal', 'Final'),
-    (99, 50, 13, 'Terdaftar', 'Awal', 'Final'),
-    (100, 50, 14, 'Terdaftar', 'Awal', 'Final'),
-    (101, 51, 13, 'Terdaftar', 'Awal', 'Final'),
-    (102, 51, 14, 'Terdaftar', 'Awal', 'Final'),
-    (103, 52, 13, 'Terdaftar', 'Awal', 'Final'),
-    (104, 52, 14, 'Terdaftar', 'Awal', 'Final'),
-    (105, 53, 13, 'Terdaftar', 'Awal', 'Final'),
-    (106, 53, 14, 'Terdaftar', 'Awal', 'Final'),
-    (107, 54, 13, 'Terdaftar', 'Awal', 'Final'),
-    (108, 54, 14, 'Terdaftar', 'Awal', 'Final')
+
+    (13, 19, 4, 'Terdaftar', 'Awal', 'Final'),
+    (14, 19, 5, 'Terdaftar', 'Awal', 'Final'),
+    (15, 20, 4, 'Terdaftar', 'Awal', 'Final'),
+    (16, 20, 5, 'Terdaftar', 'Awal', 'Final'),
+    (17, 21, 4, 'Terdaftar', 'Awal', 'Final'),
+    (18, 21, 5, 'Terdaftar', 'Awal', 'Final'),
+    (19, 22, 4, 'Terdaftar', 'Awal', 'Final'),
+    (20, 22, 5, 'Terdaftar', 'Awal', 'Final'),
+    (21, 23, 4, 'Terdaftar', 'Awal', 'Final'),
+    (22, 23, 5, 'Terdaftar', 'Awal', 'Final'),
+    (23, 24, 4, 'Terdaftar', 'Awal', 'Final'),
+    (24, 24, 5, 'Terdaftar', 'Awal', 'Final'),
+
+    (25, 31, 7, 'Terdaftar', 'Awal', 'Final'),
+    (26, 31, 8, 'Terdaftar', 'Awal', 'Final'),
+    (27, 32, 7, 'Terdaftar', 'Awal', 'Final'),
+    (28, 32, 8, 'Terdaftar', 'Awal', 'Final'),
+    (29, 33, 7, 'Terdaftar', 'Awal', 'Final'),
+    (30, 33, 8, 'Terdaftar', 'Awal', 'Final'),
+    (31, 34, 7, 'Terdaftar', 'Awal', 'Final'),
+    (32, 34, 8, 'Terdaftar', 'Awal', 'Final'),
+    (33, 35, 7, 'Terdaftar', 'Awal', 'Final'),
+    (34, 35, 8, 'Terdaftar', 'Awal', 'Final'),
+    (35, 36, 7, 'Terdaftar', 'Awal', 'Final'),
+    (36, 36, 8, 'Terdaftar', 'Awal', 'Final'),
+
+    (37, 43, 10, 'Terdaftar', 'Awal', 'Final'),
+    (38, 43, 11, 'Terdaftar', 'Awal', 'Final'),
+    (39, 44, 10, 'Terdaftar', 'Awal', 'Final'),
+    (40, 44, 11, 'Terdaftar', 'Awal', 'Final'),
+    (41, 45, 10, 'Terdaftar', 'Awal', 'Final'),
+    (42, 45, 11, 'Terdaftar', 'Awal', 'Final'),
+    (43, 46, 10, 'Terdaftar', 'Awal', 'Final'),
+    (44, 46, 11, 'Terdaftar', 'Awal', 'Final'),
+    (45, 47, 10, 'Terdaftar', 'Awal', 'Final'),
+    (46, 47, 11, 'Terdaftar', 'Awal', 'Final'),
+    (47, 48, 10, 'Terdaftar', 'Awal', 'Final'),
+    (48, 48, 11, 'Terdaftar', 'Awal', 'Final'),
+
+    (49, 49, 13, 'Terdaftar', 'Awal', 'Final'),
+    (50, 49, 14, 'Terdaftar', 'Awal', 'Final'),
+    (51, 50, 13, 'Terdaftar', 'Awal', 'Final'),
+    (52, 50, 14, 'Terdaftar', 'Awal', 'Final'),
+    (53, 51, 13, 'Terdaftar', 'Awal', 'Final'),
+    (54, 51, 14, 'Terdaftar', 'Awal', 'Final'),
+    (55, 52, 31, 'Terdaftar', 'Awal', 'Final'),
+    (56, 52, 32, 'Terdaftar', 'Awal', 'Final'),
+    (57, 53, 31, 'Terdaftar', 'Awal', 'Final'),
+    (58, 53, 32, 'Terdaftar', 'Awal', 'Final'),
+    (59, 54, 31, 'Terdaftar', 'Awal', 'Final'),
+    (60, 54, 32, 'Terdaftar', 'Awal', 'Final'),
+
+    (61, 55, 16, 'Terdaftar', 'Awal', 'Final'),
+    (62, 56, 17, 'Terdaftar', 'Awal', 'Final'),
+    (63, 57, 18, 'Terdaftar', 'Awal', 'Final'),
+    (64, 58, 16, 'Terdaftar', 'Awal', 'Final'),
+    (65, 59, 17, 'Terdaftar', 'Awal', 'Final'),
+    (66, 60, 18, 'Terdaftar', 'Awal', 'Final')
 ON DUPLICATE KEY UPDATE
     krs_id = VALUES(krs_id),
     kelas_id = VALUES(kelas_id),
@@ -340,6 +336,101 @@ ON DUPLICATE KEY UPDATE
     jenis_perubahan = VALUES(jenis_perubahan),
     status_persetujuan = VALUES(status_persetujuan);
 
+INSERT INTO riwayat_nilai
+    (nim, kode_mk, semester_id, nilai_huruf, bobot, lulus)
+VALUES
+    ('240001', 'IF001', 1, 'A', 4.00, 1),
+    ('240001', 'IF003', 1, 'B', 3.00, 1),
+    ('240001', 'IF011', 2, 'B', 3.00, 1),
+    ('240001', 'IF012', 2, 'A', 4.00, 1),
+    ('240001', 'IF021', 3, 'A', 4.00, 1),
+    ('240001', 'IF022', 3, 'B', 3.00, 1),
+    ('240001', 'IF031', 4, 'AB', 3.50, 1),
+    ('240001', 'IF032', 4, 'A', 4.00, 1),
+    ('240001', 'IF041', 5, 'B', 3.00, 1),
+    ('240001', 'IF042', 5, 'A', 4.00, 1),
+
+    ('240002', 'IF001', 1, 'D', 1.00, 0),
+    ('240002', 'IF003', 1, 'B', 3.00, 1),
+    ('240002', 'IF011', 2, 'A', 4.00, 1),
+    ('240002', 'IF012', 2, 'B', 3.00, 1),
+    ('240002', 'IF021', 3, 'B', 3.00, 1),
+    ('240002', 'IF022', 3, 'BC', 2.50, 1),
+    ('240002', 'IF031', 4, 'C', 2.00, 1),
+    ('240002', 'IF032', 4, 'B', 3.00, 1),
+    ('240002', 'IF041', 5, 'B', 3.00, 1),
+    ('240002', 'IF042', 5, 'B', 3.00, 1),
+
+    ('240003', 'IF001', 1, 'A', 4.00, 1),
+    ('240003', 'IF003', 1, 'C', 2.00, 1),
+    ('240003', 'IF011', 2, 'E', 0.00, 0),
+    ('240003', 'IF012', 2, 'B', 3.00, 1),
+    ('240003', 'IF021', 3, 'AB', 3.50, 1),
+    ('240003', 'IF022', 3, 'B', 3.00, 1),
+    ('240003', 'IF031', 4, 'B', 3.00, 1),
+    ('240003', 'IF032', 4, 'AB', 3.50, 1),
+    ('240003', 'IF041', 5, 'C', 2.00, 1),
+    ('240003', 'IF042', 5, 'B', 3.00, 1),
+
+    ('240004', 'IF001', 1, 'B', 3.00, 1),
+    ('240004', 'IF003', 1, 'A', 4.00, 1),
+    ('240004', 'IF011', 2, 'B', 3.00, 1),
+    ('240004', 'IF012', 2, 'AB', 3.50, 1),
+    ('240004', 'IF021', 3, 'A', 4.00, 1),
+    ('240004', 'IF022', 3, 'A', 4.00, 1),
+    ('240004', 'IF031', 4, 'A', 4.00, 1),
+    ('240004', 'IF032', 4, 'B', 3.00, 1),
+    ('240004', 'IF041', 5, 'AB', 3.50, 1),
+    ('240004', 'IF042', 5, 'A', 4.00, 1),
+
+    ('240005', 'IF001', 1, 'C', 2.00, 1),
+    ('240005', 'IF003', 1, 'BC', 2.50, 1),
+    ('240005', 'IF011', 2, 'D', 1.00, 0),
+    ('240005', 'IF012', 2, 'B', 3.00, 1),
+    ('240005', 'IF021', 3, 'BC', 2.50, 1),
+    ('240005', 'IF022', 3, 'C', 2.00, 1),
+    ('240005', 'IF031', 4, 'C', 2.00, 1),
+    ('240005', 'IF032', 4, 'B', 3.00, 1),
+    ('240005', 'IF041', 5, 'C', 2.00, 1),
+    ('240005', 'IF042', 5, 'BC', 2.50, 1),
+
+    ('240006', 'IF001', 1, 'AB', 3.50, 1),
+    ('240006', 'IF003', 1, 'A', 4.00, 1),
+    ('240006', 'IF011', 2, 'B', 3.00, 1),
+    ('240006', 'IF012', 2, 'A', 4.00, 1),
+    ('240006', 'IF021', 3, 'A', 4.00, 1),
+    ('240006', 'IF022', 3, 'AB', 3.50, 1),
+    ('240006', 'IF031', 4, 'B', 3.00, 1),
+    ('240006', 'IF032', 4, 'A', 4.00, 1),
+    ('240006', 'IF041', 5, 'A', 4.00, 1),
+    ('240006', 'IF042', 5, 'AB', 3.50, 1)
+ON DUPLICATE KEY UPDATE
+    nilai_huruf = VALUES(nilai_huruf),
+    bobot = VALUES(bobot),
+    lulus = VALUES(lulus);
+
+INSERT INTO users
+    (username, password_hash, role, nim, dosen_wali_id, is_active)
+VALUES
+    ('mhs240001', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', '240001', NULL, 1),
+    ('mhs240002', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', '240002', NULL, 1),
+    ('mhs240003', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', '240003', NULL, 1),
+    ('mhs240004', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', '240004', NULL, 1),
+    ('mhs240005', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', '240005', NULL, 1),
+    ('mhs240006', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', '240006', NULL, 1),
+    ('dosen01', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Dosen Wali', NULL, 1, 1),
+    ('dosen02', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Dosen Wali', NULL, 2, 1),
+    ('admin01', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Admin Prodi', NULL, NULL, 1),
+    ('kaprodi01', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Kaprodi', NULL, NULL, 1)
+ON DUPLICATE KEY UPDATE
+    password_hash = VALUES(password_hash),
+    role = VALUES(role),
+    nim = VALUES(nim),
+    dosen_wali_id = VALUES(dosen_wali_id),
+    is_active = VALUES(is_active);
+
+-- Sinkronisasi ulang kelas.terisi
+UPDATE kelas SET terisi = 0;
 
 UPDATE kelas k
 JOIN (
@@ -350,163 +441,7 @@ JOIN (
       AND kd.status_persetujuan = 'Final'
       AND kr.status = 'Disetujui'
     GROUP BY kd.kelas_id
-) AS hitung ON hitung.kelas_id = k.id
-SET k.terisi = hitung.jumlah_terisi;
-
-
-INSERT INTO riwayat_nilai
-    (nim, kode_mk, semester_id, nilai_huruf, bobot, lulus)
-VALUES
-    ('240001', 'IK001', 1, 'A', 4.00, 1),
-    ('240001', 'IK002', 2, 'B', 3.00, 1),
-    ('240001', 'IF003', 1, 'B', 3.00, 1),
-    ('240001', 'IF012', 2, 'A', 4.00, 1),
-    ('240001', 'IF021', 3, 'A', 4.00, 1),
-    ('240001', 'IF022', 3, 'B', 3.00, 1),
-    ('240001', 'IF031', 4, 'AB', 3.50, 1),
-    ('240001', 'IF032', 4, 'A', 4.00, 1),
-    ('240001', 'IF041', 5, 'B', 3.00, 1),
-    ('240001', 'IF042', 5, 'A', 4.00, 1),
-    ('240002', 'IK001', 1, 'D', 1.00, 0),
-    ('240002', 'IK002', 2, 'A', 4.00, 1),
-    ('240002', 'IF003', 1, 'B', 3.00, 1),
-    ('240002', 'IF012', 2, 'B', 3.00, 1),
-    ('240002', 'IF021', 3, 'B', 3.00, 1),
-    ('240002', 'IF022', 3, 'BC', 2.50, 1),
-    ('240002', 'IF031', 4, 'C', 2.00, 1),
-    ('240002', 'IF032', 4, 'B', 3.00, 1),
-    ('240002', 'IF041', 5, 'B', 3.00, 1),
-    ('240002', 'IF042', 5, 'B', 3.00, 1),
-    ('240003', 'IK001', 1, 'A', 4.00, 1),
-    ('240003', 'IK002', 2, 'E', 0.00, 0),
-    ('240003', 'IF003', 1, 'C', 2.00, 1),
-    ('240003', 'IF012', 2, 'B', 3.00, 1),
-    ('240003', 'IF021', 3, 'AB', 3.50, 1),
-    ('240003', 'IF022', 3, 'B', 3.00, 1),
-    ('240003', 'IF031', 4, 'B', 3.00, 1),
-    ('240003', 'IF032', 4, 'AB', 3.50, 1),
-    ('240003', 'IF041', 5, 'C', 2.00, 1),
-    ('240003', 'IF042', 5, 'B', 3.00, 1),
-    ('240004', 'IK001', 1, 'B', 3.00, 1),
-    ('240004', 'IK002', 2, 'B', 3.00, 1),
-    ('240004', 'IF003', 1, 'A', 4.00, 1),
-    ('240004', 'IF012', 2, 'AB', 3.50, 1),
-    ('240004', 'IF021', 3, 'A', 4.00, 1),
-    ('240004', 'IF022', 3, 'A', 4.00, 1),
-    ('240004', 'IF031', 4, 'A', 4.00, 1),
-    ('240004', 'IF032', 4, 'B', 3.00, 1),
-    ('240004', 'IF041', 5, 'AB', 3.50, 1),
-    ('240004', 'IF042', 5, 'A', 4.00, 1),
-    ('240005', 'IK001', 1, 'C', 2.00, 1),
-    ('240005', 'IK002', 2, 'D', 1.00, 0),
-    ('240005', 'IF003', 1, 'BC', 2.50, 1),
-    ('240005', 'IF012', 2, 'B', 3.00, 1),
-    ('240005', 'IF021', 3, 'BC', 2.50, 1),
-    ('240005', 'IF022', 3, 'C', 2.00, 1),
-    ('240005', 'IF031', 4, 'C', 2.00, 1),
-    ('240005', 'IF032', 4, 'B', 3.00, 1),
-    ('240005', 'IF041', 5, 'C', 2.00, 1),
-    ('240005', 'IF042', 5, 'BC', 2.50, 1),
-    ('240006', 'IK001', 1, 'AB', 3.50, 1),
-    ('240006', 'IK002', 2, 'B', 3.00, 1),
-    ('240006', 'IF003', 1, 'A', 4.00, 1),
-    ('240006', 'IF012', 2, 'A', 4.00, 1),
-    ('240006', 'IF021', 3, 'A', 4.00, 1),
-    ('240006', 'IF022', 3, 'AB', 3.50, 1),
-    ('240006', 'IF031', 4, 'B', 3.00, 1),
-    ('240006', 'IF032', 4, 'A', 4.00, 1),
-    ('240006', 'IF041', 5, 'A', 4.00, 1),
-    ('240006', 'IF042', 5, 'AB', 3.50, 1),
-    ('240001', 'IF013', 2, 'A', 4.00, 1),
-    ('240002', 'IF013', 2, 'D', 1.00, 0),
-    ('240004', 'IF013', 2, 'B', 3.00, 1),
-    ('240005', 'IF013', 2, 'C', 2.00, 1),
-    ('240006', 'IF013', 2, 'AB', 3.50, 1),
-    ('250001', 'IF001', 1, 'A', 4.00, 1),
-    ('250001', 'IF003', 1, 'B', 3.00, 1),
-    ('250001', 'IF011', 2, 'B', 3.00, 1),
-    ('250001', 'IF012', 2, 'AB', 3.50, 1),
-    ('250001', 'IF021', 3, 'A', 4.00, 1),
-    ('250001', 'IF022', 3, 'B', 3.00, 1),
-    ('250002', 'IF001', 1, 'B', 3.00, 1),
-    ('250002', 'IF003', 1, 'C', 2.00, 1),
-    ('250002', 'IF011', 2, 'D', 1.00, 0),
-    ('250002', 'IF012', 2, 'B', 3.00, 1),
-    ('250002', 'IF021', 3, 'B', 3.00, 1),
-    ('250002', 'IF022', 3, 'BC', 2.50, 1),
-    ('250003', 'IF001', 1, 'AB', 3.50, 1),
-    ('250003', 'IF003', 1, 'B', 3.00, 1),
-    ('250003', 'IF011', 2, 'A', 4.00, 1),
-    ('250003', 'IF012', 2, 'A', 4.00, 1),
-    ('250003', 'IF021', 3, 'AB', 3.50, 1),
-    ('250003', 'IF022', 3, 'A', 4.00, 1),
-    ('250004', 'IF001', 1, 'C', 2.00, 1),
-    ('250004', 'IF003', 1, 'BC', 2.50, 1),
-    ('250004', 'IF011', 2, 'B', 3.00, 1),
-    ('250004', 'IF012', 2, 'C', 2.00, 1),
-    ('250004', 'IF021', 3, 'B', 3.00, 1),
-    ('250004', 'IF022', 3, 'B', 3.00, 1),
-    ('250005', 'IF001', 1, 'D', 1.00, 0),
-    ('250005', 'IF003', 1, 'B', 3.00, 1),
-    ('250005', 'IF011', 2, 'C', 2.00, 1),
-    ('250005', 'IF012', 2, 'AB', 3.50, 1),
-    ('250005', 'IF021', 3, 'BC', 2.50, 1),
-    ('250005', 'IF022', 3, 'B', 3.00, 1),
-    ('250006', 'IF001', 1, 'A', 4.00, 1),
-    ('250006', 'IF003', 1, 'AB', 3.50, 1),
-    ('250006', 'IF011', 2, 'AB', 3.50, 1),
-    ('250006', 'IF012', 2, 'B', 3.00, 1),
-    ('250006', 'IF021', 3, 'A', 4.00, 1),
-    ('250006', 'IF022', 3, 'AB', 3.50, 1),
-    ('260001', 'IF001', 1, 'A', 4.00, 1),
-    ('260001', 'IF003', 1, 'A', 4.00, 1),
-    ('260002', 'IF001', 1, 'B', 3.00, 1),
-    ('260002', 'IF003', 1, 'B', 3.00, 1),
-    ('260003', 'IF001', 1, 'AB', 3.50, 1),
-    ('260003', 'IF003', 1, 'C', 2.00, 1),
-    ('260004', 'IF001', 1, 'C', 2.00, 1),
-    ('260004', 'IF003', 1, 'B', 3.00, 1),
-    ('260005', 'IF001', 1, 'D', 1.00, 0),
-    ('260005', 'IF003', 1, 'AB', 3.50, 1),
-    ('260006', 'IF001', 1, 'B', 3.00, 1),
-    ('260006', 'IF003', 1, 'A', 4.00, 1)
-ON DUPLICATE KEY UPDATE
-    nilai_huruf = VALUES(nilai_huruf),
-    bobot = VALUES(bobot),
-    lulus = VALUES(lulus);
-
-
-INSERT INTO users
-    (username, password_hash, role, nim, dosen_wali_id, is_active)
-VALUES
-    ('mhs240001', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 240001, NULL, 1),
-    ('mhs240002', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 240002, NULL, 1),
-    ('mhs240003', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 240003, NULL, 1),
-    ('mhs240004', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 240004, NULL, 1),
-    ('mhs240005', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 240005, NULL, 1),
-    ('mhs240006', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 240006, NULL, 1),
-    ('mhs250001', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 250001, NULL, 1),
-    ('mhs250002', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 250002, NULL, 1),
-    ('mhs250003', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 250003, NULL, 1),
-    ('mhs250004', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 250004, NULL, 1),
-    ('mhs250005', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 250005, NULL, 1),
-    ('mhs250006', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 250006, NULL, 1),
-    ('mhs260001', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 260001, NULL, 1),
-    ('mhs260002', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 260002, NULL, 1),
-    ('mhs260003', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 260003, NULL, 1),
-    ('mhs260004', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 260004, NULL, 1),
-    ('mhs260005', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 260005, NULL, 1),
-    ('mhs260006', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Mahasiswa', 260006, NULL, 1),
-    ('dosen01', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Dosen Wali', NULL, 1, 1),
-    ('dosen02', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Dosen Wali', NULL, 2, 1),
-    ('dosen03', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Dosen Wali', NULL, 3, 1),
-    ('admin01', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Admin Prodi', NULL, NULL, 1),
-    ('kaprodi01', '$2a$12$.VkQHbXv5jmvsa2S7EAwne5PRYdMNhbm5eq/BMr/Y5nbfcWAdpoce', 'Kaprodi', NULL, NULL, 1)
-ON DUPLICATE KEY UPDATE
-    password_hash = VALUES(password_hash),
-    role = VALUES(role),
-    nim = VALUES(nim),
-    dosen_wali_id = VALUES(dosen_wali_id),
-    is_active = VALUES(is_active);
+) h ON h.kelas_id = k.id
+SET k.terisi = h.jumlah_terisi;
 
 COMMIT;
