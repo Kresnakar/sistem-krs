@@ -123,9 +123,9 @@ INSERT INTO kelas (id, kode_mk, semester_id, kode_paralel, dosen_pengampu, kuota
 (13, 'IF041', 5, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 3, 1),
 (14, 'IF042', 5, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   3, 3, 1),
 (15, 'IF043', 5, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   3, 0, 1),
-(16, 'IF051', 6, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 2, 0, 1),
-(17, 'IF052', 6, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   2, 0, 1),
-(18, 'IF053', 6, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   2, 0, 1),
+(16, 'IF051', 6, 'A', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 0, 1),
+(17, 'IF052', 6, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   3, 0, 1),
+(18, 'IF053', 6, 'A', 'Rina Wulandari, S.Kom., M.Cs.',   3, 0, 1),
 (19, 'IF001', 1, 'B', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 3, 1),
 (20, 'IF002', 1, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   3, 0, 1),
 (21, 'IF003', 1, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   3, 3, 1),
@@ -141,9 +141,9 @@ INSERT INTO kelas (id, kode_mk, semester_id, kode_paralel, dosen_pengampu, kuota
 (31, 'IF041', 5, 'B', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 3, 1),
 (32, 'IF042', 5, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   3, 3, 1),
 (33, 'IF043', 5, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   3, 0, 1),
-(34, 'IF051', 6, 'B', 'Dr. Andi Pratama, S.Kom., M.Kom.', 4, 0, 1),
-(35, 'IF052', 6, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   4, 0, 1),
-(36, 'IF053', 6, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   4, 0, 1)
+(34, 'IF051', 6, 'B', 'Dr. Andi Pratama, S.Kom., M.Kom.', 3, 3, 1),
+(35, 'IF052', 6, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   3, 3, 1),
+(36, 'IF053', 6, 'B', 'Rina Wulandari, S.Kom., M.Cs.',   3, 3, 1)
 ON DUPLICATE KEY UPDATE
     kode_mk = VALUES(kode_mk),
     semester_id = VALUES(semester_id),
@@ -197,6 +197,16 @@ ON DUPLICATE KEY UPDATE
     jam_selesai = VALUES(jam_selesai),
     ruang = VALUES(ruang);
 
+-- Bersihkan KRS semester 6 milik 240001 & 240002 (belum buat draft sama sekali) serta baris uji tambahan
+DELETE kd FROM krs_detail kd
+JOIN krs kr ON kr.id = kd.krs_id
+WHERE kr.semester_id = 6
+  AND (kr.nim IN ('240001', '240002') OR kd.id > 72);
+
+DELETE FROM krs
+WHERE semester_id = 6
+  AND (nim IN ('240001', '240002') OR id > 60);
+
 INSERT INTO krs (id, nim, semester_id, status, dosen_wali_id, ips_acuan, batas_sks, total_sks, diajukan_pada, disetujui_pada, catatan_penolakan) VALUES
 (1,  '240001', 1, 'Disetujui', 1, 0.00, 24, 6, '2024-08-01 09:00:00', '2024-08-01 10:00:00', NULL),
 (2,  '240002', 1, 'Disetujui', 1, 0.00, 24, 6, '2024-08-01 09:10:00', '2024-08-01 10:10:00', NULL),
@@ -233,13 +243,10 @@ INSERT INTO krs (id, nim, semester_id, status, dosen_wali_id, ips_acuan, batas_s
 (53, '240005', 5, 'Disetujui', 2, 3.50, 24, 6, '2026-11-20 09:40:00', '2026-11-20 10:40:00', NULL),
 (54, '240006', 5, 'Disetujui', 2, 3.50, 24, 6, '2026-11-20 09:50:00', '2026-11-20 10:50:00', NULL),
 
-(55, '240001', 6, 'Diajukan', 1, 3.50, 24, 3, '2027-01-15 09:00:00', NULL, NULL),
-(56, '240002', 6, 'Diajukan', 1, 3.50, 24, 3, '2027-01-15 09:10:00', NULL, NULL),
-(57, '240003', 6, 'Diajukan', 1, 3.50, 24, 3, '2027-01-15 09:20:00', NULL, NULL),
-(58, '240004', 6, 'Diajukan', 2, 3.50, 24, 3, '2027-01-15 09:30:00', NULL, NULL),
-(59, '240005', 6, 'Diajukan', 2, 3.50, 24, 3, '2027-01-15 09:40:00', NULL, NULL),
-(60, '240006', 6, 'Diajukan', 2, 3.50, 24, 3, '2027-01-15 09:50:00', NULL, NULL)
-
+(57, '240003', 6, 'Diajukan',  1, 3.50, 24, 9, '2027-01-15 09:20:00', NULL, NULL),
+(58, '240004', 6, 'Disetujui', 2, 3.50, 24, 9, '2027-01-15 09:30:00', '2027-01-15 10:30:00', NULL),
+(59, '240005', 6, 'Disetujui', 2, 3.50, 24, 9, '2027-01-15 09:40:00', '2027-01-15 10:40:00', NULL),
+(60, '240006', 6, 'Disetujui', 2, 3.50, 24, 9, '2027-01-15 09:50:00', '2027-01-15 10:50:00', NULL)
 ON DUPLICATE KEY UPDATE
     nim = VALUES(nim),
     semester_id = VALUES(semester_id),
@@ -251,10 +258,6 @@ ON DUPLICATE KEY UPDATE
     diajukan_pada = VALUES(diajukan_pada),
     disetujui_pada = VALUES(disetujui_pada),
     catatan_penolakan = VALUES(catatan_penolakan);
-
-DELETE FROM krs_detail
-WHERE krs_id BETWEEN 55 AND 60
-  AND id > 66;
 
 INSERT INTO krs_detail
     (id, krs_id, kelas_id, status, jenis_perubahan, status_persetujuan)
@@ -324,12 +327,18 @@ VALUES
     (59, 54, 31, 'Terdaftar', 'Awal', 'Final'),
     (60, 54, 32, 'Terdaftar', 'Awal', 'Final'),
 
-    (61, 55, 16, 'Terdaftar', 'Awal', 'Final'),
-    (62, 56, 17, 'Terdaftar', 'Awal', 'Final'),
+    (61, 57, 16, 'Terdaftar', 'Awal', 'Final'),
+    (62, 57, 17, 'Terdaftar', 'Awal', 'Final'),
     (63, 57, 18, 'Terdaftar', 'Awal', 'Final'),
-    (64, 58, 16, 'Terdaftar', 'Awal', 'Final'),
-    (65, 59, 17, 'Terdaftar', 'Awal', 'Final'),
-    (66, 60, 18, 'Terdaftar', 'Awal', 'Final')
+    (64, 58, 34, 'Terdaftar', 'Awal', 'Final'),
+    (65, 58, 35, 'Terdaftar', 'Awal', 'Final'),
+    (66, 58, 36, 'Terdaftar', 'Awal', 'Final'),
+    (67, 59, 34, 'Terdaftar', 'Awal', 'Final'),
+    (68, 59, 35, 'Terdaftar', 'Awal', 'Final'),
+    (69, 59, 36, 'Terdaftar', 'Awal', 'Final'),
+    (70, 60, 34, 'Terdaftar', 'Awal', 'Final'),
+    (71, 60, 35, 'Terdaftar', 'Awal', 'Final'),
+    (72, 60, 36, 'Terdaftar', 'Awal', 'Final')
 ON DUPLICATE KEY UPDATE
     krs_id = VALUES(krs_id),
     kelas_id = VALUES(kelas_id),
